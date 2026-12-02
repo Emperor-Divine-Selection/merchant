@@ -1,0 +1,357 @@
+# merchant — runeshop 商户端
+
+> 这份文档是 merchant 仓库的 **agent 工作说明 + 局部规格**。
+> 后端契约的唯一真相是 `../runeshop/AGENTS.md` 的 §5 / §6 / §7；设计风格与 `../operator/AGENTS.md` 保持一致。
+> 最后更新：2026-12-02
+
+## 0. 当前状态
+
+- 2026-12-02：用 `nsh init merchant --template ts` 生成，nsh 0.7.2；目前只有模板计数器 demo。
+- 还没接任何 runeshop 接口；还没 `git init`。
+- 后端已就绪：identity `:50051`、gateway `:8080`；商户认证、设密、邀请邮件已通（runeshop commit `e134a9d`）。
+- 邀请邮件链接是 `http://localhost:5174/setup?token=...`，merchant 前端还没实现，链接目前 404。
+- 下一刀：设密页 + 登录页 + `/me` 认证门；之后再做店铺资料和商品管理。
+
+## 1. 定位与边界
+
+**是什么**
+
+- runeshop 的商户中心；第一版只做「设密 → 登录 → 店铺资料」。
+- 它是后端契约的可视化探针：让商户认证、Cookie、权限、错误码在界面上真正跑一遍。
+- 这是学习项目，主要目标是**学透服务间通信**；前端越薄，后端切片推进越快。
+
+**不是什么**
+
+- 不是运营端 `operator/`，也不是用户商店 `storefront/`。
+- 不是入驻申请提交页：`POST /merchant/applications` 是公开接口，属于申请人侧，merchant 中心不做。
+- 不碰后端代码；契约以 runeshop 文档为准。
+- 不做 SSR / 移动端 / 通用后台框架；先把设密 + 登录跑通。
+
+**独立性**
+
+- 与 `runeshop/`、`operator/` 平级，独立 git 仓库。
+- 不引入 bun / Vite：构建、测试、dev server 都由 `nsh` 管。
+
+## 2. 设计风格（与 operator 一致）
+
+目标气质：**干净、克制、带一点科幻感的运营后台**，不是花哨的赛博朋克。
+
+### 两套主题
+
+- **暗夜秘仪**：近黑靛蓝底，青色主色，紫色点缀
+- **白昼秘仪**：羊皮纸底，墨紫文字，青绿主色，少量金色
+
+### 颜色 token
+
+不要在组件里散写颜色，优先用：
+
+```text
+bg-background   bg-card   bg-muted
+text-foreground text-muted-foreground
+border-border   text-primary   text-destructive
+```
+
+`nsh.json` 已复制 operator 的 light/dark token：
+
+| token | light | dark |
+|---|---|---|
+| background | `#f2ede3` | `#07070f` |
+| foreground | `#221a33` | `#e9e6ff` |
+| card | `#fbf7ee` | `#10101c` |
+| border | `#d8cdb8` | `#2b2645` |
+| primary | `#0f8fa0` | `#52e5ff` |
+| primary-foreground | `#ffffff` | `#07070f` |
+| muted-foreground | `#6f657f` | `#8b86ad` |
+| accent | `#6d4aff` | `#a78bfa` |
+| destructive | `#b8324f` | `#ff5c7a` |
+
+状态色（待审/通过/拒绝）集中在 `StatusBadge`，用 light/dark 两套 palette，不要散在页面里。
+
+### 布局
+
+- 侧栏 + 顶栏 + 内容区，和 operator 同一套壳。
+- 页面根容器用 `w-full flex-1`；不要让内容被 `max-w` 收窄，除非明确要阅读宽度。
+- 内容区用 `gap` / `padding` 做节奏，不要靠大面积空白。
+- 表格行高约 56px；hover / active 用 `bg-muted`；首字母头像用 `bg-muted text-primary`。
+- 卡片：`rounded-xl border border-border bg-card`，需要层次时加轻阴影，不要重投影。
+
+### 图标
+
+- NSH 没有内置图标库。
+- 用本地 SVG（Lucide，ISC）+ `<Image>` + `tintColor`。
+- `Icon` 组件按 `colorScheme()` 自动选色；不要用 emoji，不要引入 React 图标库。
+- 图标只用于功能性动作（返回、登出、主题切换）；不要为了装饰硬塞图标。
+
+### 明暗切换
+
+- `stores/theme.ts`：`mode` signal + `setColorScheme` + `Storage` 持久化。
+- 登录页和顶栏都放切换按钮。
+- 默认暗色；用户选择要跨刷新保留。
+
+### 禁止
+
+- 多层 `radial-gradient` / 带 `rgba()` 的复杂渐变：NSH 的 `backgroundImage` 会报 invalid。
+- 需要氛围时用**单层** `radial-gradient`，或者纯色 + 细边框。
+- 不要在组件里写死十六进制颜色；状态色例外。
+- 不要用 emoji 当图标。
+- 不要为了“好看”加满屏动效；150–200ms 足够，尊重 reduced motion。
+
+## 3. 技术栈
+
+| 项 | 选择 | 说明 |
+|---|---|---|
+| 运行时 / 构建 | NSH 0.7.2 | `nsh run` / `nsh build` / `nsh test` / `nsh check` |
+| 语言 | TSX | `signal` / `resource`；不是 React |
+| 目标 | `web` | `nsh run --target web` |
+| UI | NSH 内置组件 | `View` / `Text` / `Button` / `Input` / `Dialog` 等 |
+| 样式 | 主题 token | `nsh.json` light/dark；不要散写颜色 |
+| 状态 | `signal` | 全局只放会话 / 主题；服务器数据页面级 `resource` |
+| 路由 | `NavStack` | 登录后的页面栈；设密/登录可按 URL 切换 |
+
+> `runeshop/AGENTS.md` §17 原写 merchant 是 Vue 3.5 + Vite + Naive UI；本项目已改用 NSH TSX。以本文件为准，runeshop §17 待同步。
+
+## 4. 运行与开发
+
+```bash
+# 后端（runeshop 仓库）
+# identity :50051 / gateway :8080
+
+# merchant dev server：固定 8791（8790 是 operator）
+cd ~/Projects/merchant
+nsh run --target web --port 8791
+
+# 另一个终端：同源代理
+caddy run --config ~/Projects/merchant/dev/Caddyfile
+# 打开 http://localhost:5174/
+```
+
+`dev/Caddyfile`：
+
+```caddyfile
+{
+    admin off
+}
+
+http://localhost:5174 {
+    handle_path /api/* {
+        reverse_proxy 127.0.0.1:8080
+    }
+    handle {
+        reverse_proxy 127.0.0.1:8791
+    }
+}
+```
+
+- `admin off` 必须有：operator 的 Caddy 已经占了 `:2019`，第二个实例不能抢。
+- `MERCHANT_APP_URL=http://localhost:5174`，邮件里的 `/setup?token=...` 会落到这里。
+- **全程只用 `localhost`**，不要混用 `127.0.0.1`；Caddy 的 site block 只匹配 `localhost`。
+- 检查 / 测试：`nsh check`、`nsh test --target web`。
+- 测试账号：没有固定商户号；先通过运营审批，再从 Mailpit（`:8025`）拿设密链接，设密后登录。
+
+## 5. 后端契约（唯一真相：runeshop/AGENTS.md §5–§7）
+
+### 5.1 信封
+
+```ts
+type Meta = { total?: number; page?: number; page_size?: number };
+type Api<T> = {
+  code: number;
+  message: string;
+  data: T | null;
+  meta: Meta;       // 恒存在，可能是 {}
+  trace_id: string;
+};
+```
+
+- 业务失败也是 HTTP 200，看 `code`
+- `data` 失败为 `null`；`meta` 是 `{}` 不是 `null`
+- 时间 RFC3339 UTC；ID 是 UUID v7
+
+### 5.2 商户端接口
+
+| 方法 | gateway 路径 | 认证 | 成功 | 常见失败 |
+|---|---|---|---|---|
+| POST | `/merchant/auth/setup-password` | 公开，token 是凭据 | `code:0` | `1003` 参数、`1006` token 已用/失效 |
+| POST | `/merchant/auth/login` | 公开 | `code:0` + `session_merchant` Cookie | `1001` 密码错/未激活、`1002` 冻结、`1007` 频率限制 |
+| GET | `/merchant/auth/me` | 登录 | `{id, username, email, role, shop_id, shop_name, permissions}` | `1002` |
+| POST | `/merchant/auth/logout` | 登录 | `code:0`，清 Cookie，幂等 | —— |
+
+- 前端路径统一加 `/api` 前缀：`/api/merchant/...`，Caddy 会剥掉 `/api`
+- **设密成功不自动登录**：回到登录页，用新密码登录
+- `session_merchant` 是 httpOnly Cookie；JS 不持有 token
+- `/me` 是当前商户的唯一真相；登录响应只回 `code:0`
+
+### 5.3 类型
+
+```ts
+type MerchantMe = {
+  id: string;
+  username: string;
+  email: string;
+  role: "merchant";
+  shop_id: string;
+  shop_name: string;
+  permissions: string[];
+};
+```
+
+### 5.4 错误码
+
+| code | 含义 | 前端动作 |
+|---|---|---|
+| 0 | 成功 | —— |
+| 1001 | 密码错 / 未激活 | 登录表单提示 |
+| 1002 | 未登录 / 失效 / 跨端 | 回登录页 |
+| 1003 | 参数不合法 | 表单标红 |
+| 1006 | setup token 已用 / 失效 | 提示重新发起邀请 |
+| 1007 | 登录频率限制 | 提示稍后再试 |
+| 5000 | 传输层 / 内部错误 | 通用错误 |
+
+## 6. 页面与路由
+
+### `/setup?token=...`（公开）
+
+- 从 URL 读 token：`UrlScheme.url()` + `new URL(...).searchParams.get("token")`
+- 两个字段：新密码、确认密码
+- 提交 `POST /api/merchant/auth/setup-password`，body `{ token, password }`
+- 成功：提示“密码已设置”，跳到 `/login`
+- `1006`：提示链接已失效，需要运营重发邀请
+- token 是凭据：不要写日志、不要存 Storage、不要放进页面文案
+
+### `/login`
+
+- 用户名 / 密码
+- `POST /api/merchant/auth/login`
+- 成功后调 `/me`，进 dashboard
+- `1001` 表单提示；`1002` 账号不可用；`1007` 频率限制
+
+### `/dashboard`（登录后）
+
+第一版只展示：
+
+```text
+shop_name / shop_id
+username / email
+role / permissions
+```
+
+不做商品管理；等 catalog 后端跑通再加。
+
+### 认证门
+
+```text
+me.loading   → Splash
+me.error     → ErrorScreen
+me() === null → Login
+me() 是商户  → AppShell
+```
+
+- `1002` → 回登录页
+- 刷新页面仍然登录（Cookie 在）
+- 登出失败也清本地状态
+
+## 7. 目录结构（目标）
+
+```text
+merchant/
+├── App.tsx                 # 入口：设密/登录/认证门
+├── src/
+│   ├── api/
+│   │   ├── types.ts        # 信封 / MerchantMe
+│   │   ├── client.ts       # fetch 封装（从 operator 复制）
+│   │   └── merchant-auth.ts # setup / login / me / logout
+│   ├── stores/
+│   │   ├── auth.ts         # 全局会话
+│   │   └── theme.ts        # 明暗模式（从 operator 复制）
+│   ├── router/
+│   │   └── routes.ts       # 登录后的 Route
+│   ├── layouts/
+│   │   └── AppShell.tsx    # 侧栏 / 顶栏 / 路由
+│   ├── pages/
+│   │   ├── SetupPassword.tsx
+│   │   ├── Login.tsx
+│   │   └── Dashboard.tsx
+│   ├── components/
+│   │   ├── Routes.tsx
+│   │   ├── Sidebar.tsx
+│   │   ├── TopBar.tsx
+│   │   ├── Icon.tsx        # 从 operator 复制
+│   │   └── StatusBadge.tsx # 需要时再加
+│   ├── assets/
+│   │   └── icons/
+│   │       ├── *.svg       # 从 operator 复制需要的 SVG
+│   │       └── index.ts    # 图标注册表
+│   └── utils/
+│       └── format.ts       # 纯函数：时间格式化
+├── dev/Caddyfile
+├── App.test.tsx
+├── nsh.json
+└── tsconfig.json
+```
+
+可以先从 operator 复制这些**通用件**，再改接口和页面：
+
+```text
+src/api/client.ts
+src/api/types.ts（保留信封，换领域类型）
+src/stores/theme.ts
+src/components/Icon.tsx
+src/assets/icons/
+src/utils/format.ts
+```
+
+不要复制 operator 的入驻审核页面和 `merchant-applications` API。
+
+目录职责：
+
+- `utils/` 只放纯函数，不读 signal、不发请求
+- `stores/` 只放全局响应式状态（会话 / 主题）
+- `assets/` 放静态资源和它们的注册表
+- 不建 `common/`：它最后一定会变成杂物间
+
+## 8. 代码约定
+
+- TypeScript 严格模式；API 响应必须有明确类型，不用 `any`。
+- 请求层只做「解析 + 抛错」；页面层只做「状态 + 交互」。
+- 小函数、卫兵写法；错误不要静默吞掉。
+- 组件用函数式 + `signal`；派生值用函数/`computed`。
+- 全局只放会话 / 主题；服务器数据用页面级 `resource`。
+- **NSH 组件体只跑一次**：顶层条件分支用 `{() => { ... }}` 或 `<If>`，不要直接在 body 里读 signal 后 `if`。
+- 页面根容器用 `w-full flex-1`；确认父级是 flex，避免 `flex-1` 不生效。
+- 图标只用本地 SVG + `tintColor`；不要 emoji。
+- 提交信息用中文、动词开头；第一版跑通立刻 commit。
+
+## 9. 已知坑
+
+1. **`localhost` vs `127.0.0.1`**：Caddy site block 只匹配 `localhost`；用 127.0.0.1 会得到空 200。
+2. **第二个 Caddy 抢 `:2019`**：merchant 的 Caddyfile 必须 `admin off`。
+3. **端口**：operator `8790/5173`，merchant `8791/5174`；不要混。
+4. **设密链接指向 5174**：Caddy 必须在 5174 跑，否则邮件链接打不开。
+5. **NSH 组件体只跑一次**：认证门用函数子节点。
+6. **headless 原生测试没有页面 URL**：相对 `fetch` 不工作；跑 `nsh test --target web`。
+7. **多层渐变会 invalid**：用单层 `radial-gradient` 或纯色。
+8. **`flex-1` 不总是等于铺满**：页面根用 `w-full`，父级要有 flex。
+9. **setup token 是凭据**：不要日志、不要 Storage、不要自动登录。
+10. **Cookie 名**：merchant 是 `session_merchant`，不要误用 operator 的 `session_operator`。
+
+## 10. 下一步
+
+- [ ] `git init` + 提交 NSH 模板
+- [ ] 复制主题 store / Icon / 图标 / format
+- [ ] `api/client.ts` + `types.ts` + `merchant-auth.ts`
+- [ ] `SetupPassword` 页（读 token、设密、跳登录）
+- [ ] `Login` 页 + `/me` 认证门
+- [ ] `Dashboard` 店铺资料
+- [ ] `nsh check` / `nsh test --target web` + 手工验收
+- [ ] 第一版跑通后 commit
+
+## 11. 验收清单
+
+- [ ] 邮件里的 `/setup?token=...` 能打开设密页
+- [ ] 设密成功 → 跳登录页；同一 token 再用 → `1006`
+- [ ] 商户登录 → 进 dashboard；错误密码 → `1001`；频繁失败 → `1007`
+- [ ] 刷新页面仍保持登录
+- [ ] 登出 → 回登录页；再访问受保护页 → `1002`
+- [ ] 明暗主题切换并持久化
+- [ ] `nsh check` 通过
+- [ ] `nsh test --target web` 通过
