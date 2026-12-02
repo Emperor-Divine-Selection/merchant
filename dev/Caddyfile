@@ -3,6 +3,11 @@
 }
 
 http://localhost:5174 {
+    # nsh dev server 没有 SPA fallback：把前端的公开路径内部重写到 /
+    # 地址栏保持不变，?token=... 也会保留
+    @public path /setup* /login*
+    rewrite @public /
+
     handle_path /api/* {
         reverse_proxy 127.0.0.1:8080
     }

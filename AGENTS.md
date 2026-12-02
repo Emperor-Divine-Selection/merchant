@@ -133,6 +133,11 @@ caddy run --config ~/Projects/merchant/dev/Caddyfile
 }
 
 http://localhost:5174 {
+    # nsh dev server 没有 SPA fallback：/setup、/login 内部重写到 /
+    # 地址栏不变，?token=... 保留
+    @public path /setup* /login*
+    rewrite @public /
+
     handle_path /api/* {
         reverse_proxy 127.0.0.1:8080
     }
@@ -143,6 +148,7 @@ http://localhost:5174 {
 ```
 
 - `admin off` 必须有：operator 的 Caddy 已经占了 `:2019`，第二个实例不能抢。
+- `rewrite @public /` 必须有：`nsh run` 对 `/setup`、`/login` 直接 404；Caddy 只做内部重写，地址栏和 query 都不变。
 - `MERCHANT_APP_URL=http://localhost:5174`，邮件里的 `/setup?token=...` 会落到这里。
 - **全程只用 `localhost`**，不要混用 `127.0.0.1`；Caddy 的 site block 只匹配 `localhost`。
 - 检查 / 测试：`nsh check`、`nsh test --target web`。
@@ -333,13 +339,14 @@ src/utils/format.ts
 8. **`flex-1` 不总是等于铺满**：页面根用 `w-full`，父级要有 flex。
 9. **setup token 是凭据**：不要日志、不要 Storage、不要自动登录。
 10. **Cookie 名**：merchant 是 `session_merchant`，不要误用 operator 的 `session_operator`。
+11. **nsh dev server 没有 SPA fallback**：直接访问 `/setup`、`/login` 是 404；必须靠 Caddy 的 `rewrite @public /`（query 会保留）。
 
 ## 10. 下一步
 
 - [x] `git init` + 提交 NSH 模板（`241edb8`，2026-12-02）
-- [ ] 复制主题 store / Icon / 图标 / format
-- [ ] `api/client.ts` + `types.ts` + `merchant-auth.ts`
-- [ ] `SetupPassword` 页（读 token、设密、跳登录）
+- [x] 复制主题 store / Icon / 图标 / format（`dcc6bff`）
+- [x] `api/client.ts` + `types.ts` + `merchant-auth.ts`（`dcc6bff`）
+- [x] `SetupPassword` 页（读 token、设密、跳登录）
 - [ ] `Login` 页 + `/me` 认证门
 - [ ] `Dashboard` 店铺资料
 - [ ] `nsh check` / `nsh test --target web` + 手工验收
