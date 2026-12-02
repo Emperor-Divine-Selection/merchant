@@ -10,7 +10,8 @@
 - 还没接任何 runeshop 接口；git 已初始化，远端 `origin` 是 GitHub `Emperor-Divine-Selection/merchant`。
 - 后端已就绪：identity `:50051`、gateway `:8080`；商户认证、设密、邀请邮件已通（runeshop commit `e134a9d`）。
 - 邀请邮件链接是 `http://localhost:5174/setup?token=...`，merchant 前端还没实现，链接目前 404。
-- 下一刀：设密页 + 登录页 + `/me` 认证门；之后再做店铺资料和商品管理。
+- 设密页、登录页、`/me` 认证门已通；登录后进入商户壳（顶栏 + 登出），店铺详情待做。
+- 下一刀：Dashboard 店铺资料 + 侧栏 / 路由壳；之后再做商品管理。
 
 ## 1. 定位与边界
 
@@ -347,7 +348,7 @@ src/utils/format.ts
 - [x] 复制主题 store / Icon / 图标 / format（`dcc6bff`）
 - [x] `api/client.ts` + `types.ts` + `merchant-auth.ts`（`dcc6bff`）
 - [x] `SetupPassword` 页（读 token、设密、跳登录）
-- [ ] `Login` 页 + `/me` 认证门
+- [x] `Login` 页 + `/me` 认证门
 - [ ] `Dashboard` 店铺资料
 - [ ] `nsh check` / `nsh test --target web` + 手工验收
 - [ ] 第一版跑通后 commit

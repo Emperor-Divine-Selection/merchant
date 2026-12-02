@@ -1,8 +1,94 @@
 import { expect, open, test } from "nsh/test";
 
-test("shows the login placeholder outside /setup", async () => {
-  const app = await open("./App.tsx", { platform: "web" });
+function envelope(code: number, message: string, data: unknown = null) {
+  return {
+    code,
+    message,
+    data,
+    meta: {},
+    trace_id: "test",
+  };
+}
 
-  await app.waitFor("text:商户中心登录页正在建设中");
-  expect(app.texts()).toContain("商户中心登录页正在建设中");
+const merchant = {
+  id: "0193a000-0000-7000-8000-000000000001",
+  username: "shopkeeper",
+  email: "shop@example.com",
+  role: "merchant",
+  shop_id: "0193a000-0000-7000-8000-000000000002",
+  shop_name: "测试店铺",
+  permissions: [],
+};
+
+test("shows login when /me is unauthenticated", async () => {
+  const app = await open("./App.tsx", {
+    platform: "web",
+    network: {
+      "GET */api/merchant/auth/me": {
+        status: 200,
+        body: envelope(1002, "未登录"),
+      },
+    },
+  });
+
+  await app.waitFor("id:login-submit");
+  expect(app.texts()).toContain("进入商户中心");
+});
+
+test("shows the login error on 1001", async () => {
+  const app = await open("./App.tsx", {
+    platform: "web",
+    network: {
+      "GET */api/merchant/auth/me": {
+        status: 200,
+        body: envelope(1002, "未登录"),
+      },
+      "POST */api/merchant/auth/login": {
+        status: 200,
+        body: envelope(1001, "密码错误或账号未激活"),
+      },
+    },
+  });
+
+  await app.waitFor("id:login-submit");
+  await app.type("id:login-username", "shopkeeper");
+  await app.type("id:login-password", "wrong-password");
+  await app.press("id:login-submit");
+
+  await app.waitFor("text:用户名或密码错误，或账号尚未激活");
+});
+
+test("logs in, shows the shop, and logs out", async () => {
+  let loggedIn = false;
+
+  const app = await open("./App.tsx", {
+    platform: "web",
+    network: {
+      "GET */api/merchant/auth/me": () => ({
+        status: 200,
+        body: loggedIn
+          ? envelope(0, "ok", merchant)
+          : envelope(1002, "未登录"),
+      }),
+      "POST */api/merchant/auth/login": () => {
+        loggedIn = true;
+        return { status: 200, body: envelope(0, "ok") };
+      },
+      "POST */api/merchant/auth/logout": () => ({
+        status: 200,
+        body: envelope(0, "ok"),
+      }),
+    },
+  });
+
+  await app.waitFor("id:login-submit");
+  await app.type("id:login-username", "shopkeeper");
+  await app.type("id:login-password", "password123");
+  await app.press("id:login-submit");
+
+  await app.waitFor("text:测试店铺");
+  expect(app.texts()).toContain("店铺空间正在建设中");
+
+  await app.press("id:sign-out");
+  await app.waitFor("id:login-submit");
 });
