@@ -7,18 +7,16 @@ import type { MerchantMe } from "../api/types";
 import { theme } from "../stores/theme";
 
 export function TopBar(props: {
+  title: string;
   user: MerchantMe;
   signingOut: boolean;
   onSignOut: () => void;
 }) {
   return (
     <View class="h-14 flex-row items-center justify-between border-b border-border bg-card px-6">
-      <View class="flex-row items-baseline gap-2">
-        <Text class="text-[10px] uppercase tracking-[0.45em] text-muted-foreground">
-          runeshop
-        </Text>
-        <Text class="text-sm tracking-[0.18em] text-foreground">商户中心</Text>
-      </View>
+      <Text class="text-sm tracking-[0.18em] text-foreground">
+        {props.title}
+      </Text>
 
       <View class="flex-row items-center gap-3">
         <Button

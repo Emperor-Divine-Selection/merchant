@@ -17,7 +17,7 @@ const merchant = {
   role: "merchant",
   shop_id: "0193a000-0000-7000-8000-000000000002",
   shop_name: "测试店铺",
-  permissions: [],
+  permissions: ["catalog.read"],
 };
 
 test("shows login when /me is unauthenticated", async () => {
@@ -63,6 +63,8 @@ test("logs in, shows the shop, and logs out", async () => {
 
   const app = await open("./App.tsx", {
     platform: "web",
+    width: 1280,
+    height: 800,
     network: {
       "GET */api/merchant/auth/me": () => ({
         status: 200,
@@ -87,7 +89,9 @@ test("logs in, shows the shop, and logs out", async () => {
   await app.press("id:login-submit");
 
   await app.waitFor("text:测试店铺");
-  expect(app.texts()).toContain("店铺空间正在建设中");
+  expect(app.texts()).toContain("店铺概览");
+  expect(app.texts()).toContain("shopkeeper");
+  expect(app.texts()).toContain("catalog.read");
 
   await app.press("id:sign-out");
   await app.waitFor("id:login-submit");

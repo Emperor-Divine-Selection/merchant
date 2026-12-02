@@ -10,8 +10,8 @@
 - 已接商户认证四个接口（setup-password / login / me / logout）；catalog 商品接口还没接。git 已初始化，远端 `origin` 是 GitHub `Emperor-Divine-Selection/merchant`。
 - 后端已就绪：identity `:50051`、gateway `:8080`；商户认证、设密、邀请邮件已通（runeshop commit `e134a9d`）。
 - 邀请邮件链接是 `http://localhost:5174/setup?token=...`；设密页已实现，Caddy 负责把 `/setup` 内部重写到 `/`。
-- 设密页、登录页、`/me` 认证门已通；登录后进入商户壳（顶栏 + 登出），店铺详情待做。
-- 下一刀：Dashboard 店铺资料 + 侧栏 / 路由壳；之后再做商品管理。
+- 设密页、登录页、`/me` 认证门、Dashboard（店铺资料 + 权限）和侧栏 / NavStack 路由壳已通。
+- 下一刀：手工验收（真实邮件邀请 → 设密 → 登录），之后接 catalog 商品管理。
 
 ## 1. 定位与边界
 
@@ -369,8 +369,8 @@ import { Moon } from "nsh-icon-tabler";
 - [x] `SetupPassword` 页（读 token、设密、跳登录）
 - [x] `Login` 页 + `/me` 认证门
 - [x] 装 `nsh-icon@=0.2.2` / `nsh-icon-tabler@=0.2.2`，替换本地 `Icon.tsx` / `assets/icons` / `icon-set.ts`
-- [ ] `Dashboard` 店铺资料
-- [ ] `nsh check` / `nsh test --target web` + 手工验收
+- [x] `Dashboard` 店铺资料
+- [ ] 手工验收：邮件邀请 → 设密 → 登录 → 登出
 - [ ] 第一版跑通后 commit
 
 ## 11. 验收清单
