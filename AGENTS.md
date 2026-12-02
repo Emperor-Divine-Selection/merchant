@@ -278,9 +278,8 @@ merchant/
 │   │   ├── Icon.tsx        # 从 operator 复制
 │   │   └── StatusBadge.tsx # 需要时再加
 │   ├── assets/
-│   │   └── icons/
-│   │       ├── *.svg       # 从 operator 复制需要的 SVG
-│   │       └── index.ts    # 图标注册表
+│   │   ├── icons/          # 从 operator 复制需要的 SVG
+│   │   └── icon-set.ts     # 图标注册表
 │   └── utils/
 │       └── format.ts       # 纯函数：时间格式化
 ├── dev/Caddyfile
@@ -297,6 +296,7 @@ src/api/types.ts（保留信封，换领域类型）
 src/stores/theme.ts
 src/components/Icon.tsx
 src/assets/icons/
+src/assets/icon-set.ts
 src/utils/format.ts
 ```
 

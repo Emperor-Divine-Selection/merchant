@@ -1,0 +1,12 @@
+{
+    admin off
+}
+
+http://localhost:5174 {
+    handle_path /api/* {
+        reverse_proxy 127.0.0.1:8080
+    }
+    handle {
+        reverse_proxy 127.0.0.1:8791
+    }
+}
