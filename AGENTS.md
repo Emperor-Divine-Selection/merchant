@@ -78,9 +78,18 @@ border-border   text-primary   text-destructive
 
 ### 图标
 
-- NSH 没有内置图标库。
-- 用本地 SVG（Lucide，ISC）+ `<Image>` + `tintColor`。
-- `Icon` 组件按 `colorScheme()` 自动选色；不要用 emoji，不要引入 React 图标库。
+- 用 `nsh-icon` + `nsh-icon-tabler`，不要自己维护 SVG：
+
+```tsx
+import { Icon } from "nsh-icon";
+import { Moon, Sun } from "nsh-icon-tabler";
+
+<Icon icon={Moon} size={14} class="text-muted-foreground" />
+```
+
+- 颜色跟随文字：`class="text-*"`；不要用 emoji、本地 SVG 或 React 图标库。
+- NSH 0.7.2 必须 pin `0.2.2`：0.2.3 依赖 nsh-core 0.8，会和 0.7.2 撞版本。
+- web test 前先 `rustup target add wasm32-unknown-unknown`。
 - 图标只用于功能性动作（返回、登出、主题切换）；不要为了装饰硬塞图标。
 
 ### 明暗切换
@@ -105,6 +114,7 @@ border-border   text-primary   text-destructive
 | 语言 | TSX | `signal` / `resource`；不是 React |
 | 目标 | `web` | `nsh run --target web` |
 | UI | NSH 内置组件 | `View` / `Text` / `Button` / `Input` / `Dialog` 等 |
+| 图标 | `nsh-icon` + Tabler | `nsh add nsh-icon@=0.2.2` / `nsh add nsh-icon-tabler@=0.2.2`；颜色用 `text-*` |
 | 样式 | 主题 token | `nsh.json` light/dark；不要散写颜色 |
 | 状态 | `signal` | 全局只放会话 / 主题；服务器数据页面级 `resource` |
 | 路由 | `NavStack` | 登录后的页面栈；设密/登录可按 URL 切换 |
@@ -282,11 +292,7 @@ merchant/
 │   │   ├── Routes.tsx
 │   │   ├── Sidebar.tsx
 │   │   ├── TopBar.tsx
-│   │   ├── Icon.tsx        # 从 operator 复制
 │   │   └── StatusBadge.tsx # 需要时再加
-│   ├── assets/
-│   │   ├── icons/          # 从 operator 复制需要的 SVG
-│   │   └── icon-set.ts     # 图标注册表
 │   └── utils/
 │       └── format.ts       # 纯函数：时间格式化
 ├── dev/Caddyfile
@@ -301,10 +307,22 @@ merchant/
 src/api/client.ts
 src/api/types.ts（保留信封，换领域类型）
 src/stores/theme.ts
-src/components/Icon.tsx
-src/assets/icons/
-src/assets/icon-set.ts
 src/utils/format.ts
+```
+
+图标不要复制：在 merchant 里装
+
+```bash
+nsh add nsh-icon@=0.2.2
+nsh add nsh-icon-tabler@=0.2.2
+rustup target add wasm32-unknown-unknown
+```
+
+然后统一用：
+
+```tsx
+import { Icon } from "nsh-icon";
+import { Moon } from "nsh-icon-tabler";
 ```
 
 不要复制 operator 的入驻审核页面和 `merchant-applications` API。
@@ -325,7 +343,7 @@ src/utils/format.ts
 - 全局只放会话 / 主题；服务器数据用页面级 `resource`。
 - **NSH 组件体只跑一次**：顶层条件分支用 `{() => { ... }}` 或 `<If>`，不要直接在 body 里读 signal 后 `if`。
 - 页面根容器用 `w-full flex-1`；确认父级是 flex，避免 `flex-1` 不生效。
-- 图标只用本地 SVG + `tintColor`；不要 emoji。
+- 图标只用 `nsh-icon` + `nsh-icon-tabler`，颜色用 `text-*`；不要 emoji、本地 SVG 或 React 图标库。
 - 提交信息用中文、动词开头；第一版跑通立刻 commit。
 
 ## 9. 已知坑
@@ -341,14 +359,16 @@ src/utils/format.ts
 9. **setup token 是凭据**：不要日志、不要 Storage、不要自动登录。
 10. **Cookie 名**：merchant 是 `session_merchant`，不要误用 operator 的 `session_operator`。
 11. **nsh dev server 没有 SPA fallback**：直接访问 `/setup`、`/login` 是 404；必须靠 Caddy 的 `rewrite @public /`（query 会保留）。
+12. **nsh-icon 版本**：NSH 0.7.2 用 `nsh-icon@=0.2.2` / `nsh-icon-tabler@=0.2.2`；0.2.3 依赖 nsh-core 0.8，会撞两个 nsh-core。`nsh test --target web` 前先 `rustup target add wasm32-unknown-unknown`。
 
 ## 10. 下一步
 
 - [x] `git init` + 提交 NSH 模板（`241edb8`，2026-12-02）
-- [x] 复制主题 store / Icon / 图标 / format（`dcc6bff`）
+- [x] 复制主题 store / format（`dcc6bff`）
 - [x] `api/client.ts` + `types.ts` + `merchant-auth.ts`（`dcc6bff`）
 - [x] `SetupPassword` 页（读 token、设密、跳登录）
 - [x] `Login` 页 + `/me` 认证门
+- [ ] 装 `nsh-icon@=0.2.2` / `nsh-icon-tabler@=0.2.2`，替换本地 `Icon.tsx` / `assets/icons` / `icon-set.ts`
 - [ ] `Dashboard` 店铺资料
 - [ ] `nsh check` / `nsh test --target web` + 手工验收
 - [ ] 第一版跑通后 commit
