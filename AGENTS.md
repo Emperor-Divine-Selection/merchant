@@ -7,7 +7,7 @@
 ## 0. 当前状态
 
 - 2026-12-02：用 `nsh init merchant --template ts` 生成，nsh 0.7.2；目前只有模板计数器 demo。
-- 还没接任何 runeshop 接口；还没 `git init`。
+- 还没接任何 runeshop 接口；git 已初始化，远端 `origin` 是 GitHub `Emperor-Divine-Selection/merchant`。
 - 后端已就绪：identity `:50051`、gateway `:8080`；商户认证、设密、邀请邮件已通（runeshop commit `e134a9d`）。
 - 邀请邮件链接是 `http://localhost:5174/setup?token=...`，merchant 前端还没实现，链接目前 404。
 - 下一刀：设密页 + 登录页 + `/me` 认证门；之后再做店铺资料和商品管理。
@@ -336,7 +336,7 @@ src/utils/format.ts
 
 ## 10. 下一步
 
-- [ ] `git init` + 提交 NSH 模板
+- [x] `git init` + 提交 NSH 模板（`241edb8`，2026-12-02）
 - [ ] 复制主题 store / Icon / 图标 / format
 - [ ] `api/client.ts` + `types.ts` + `merchant-auth.ts`
 - [ ] `SetupPassword` 页（读 token、设密、跳登录）
