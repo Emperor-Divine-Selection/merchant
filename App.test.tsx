@@ -58,6 +58,24 @@ test("shows the login error on 1001", async () => {
   await app.waitFor("text:用户名或密码错误，或账号尚未激活");
 });
 
+test("toggles password visibility", async () => {
+  const app = await open("./App.tsx", {
+    platform: "web",
+    network: {
+      "GET */api/merchant/auth/me": {
+        status: 200,
+        body: envelope(1002, "未登录"),
+      },
+    },
+  });
+
+  await app.waitFor("id:login-password-toggle");
+  expect(app.accessibility("id:login-password-toggle")?.label).toBe("显示密码");
+
+  await app.press("id:login-password-toggle");
+  expect(app.accessibility("id:login-password-toggle")?.label).toBe("隐藏密码");
+});
+
 test("logs in, shows the shop, and logs out", async () => {
   let loggedIn = false;
 

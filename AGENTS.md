@@ -238,6 +238,9 @@ type MerchantMe = {
 ### `/login`
 
 - 用户名 / 密码
+- 用户名自动聚焦；回车跳到密码框（`InputRef.focus()`）
+- 密码框带可见性切换（`Eye` / `EyeOff`），不改变输入值
+- 错误区固定 `min-h-5`，提示出现时布局不跳
 - `POST /api/merchant/auth/login`
 - 成功后调 `/me`，进 dashboard
 - `1001` 表单提示；`1002` 账号不可用；`1007` 频率限制
@@ -370,6 +373,7 @@ import { Moon } from "nsh-icon-tabler";
 - [x] `Login` 页 + `/me` 认证门
 - [x] 装 `nsh-icon@=0.2.2` / `nsh-icon-tabler@=0.2.2`，替换本地 `Icon.tsx` / `assets/icons` / `icon-set.ts`
 - [x] `Dashboard` 店铺资料
+- [x] 对齐 operator 登录页交互（autoFocus / 回车跳转 / 密码可见）
 - [ ] 手工验收：邮件邀请 → 设密 → 登录 → 登出
 - [ ] 第一版跑通后 commit
 
