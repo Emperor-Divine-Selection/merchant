@@ -1,9 +1,9 @@
 import { signal, Text, View } from "nsh";
 import { Button, Input } from "nsh/base";
+import { Icon } from "nsh-icon";
+import { Moon, Sparkles, Sun } from "nsh-icon-tabler";
 
 import { ApiError } from "../api/client";
-import { icons } from "../assets/icon-set";
-import { Icon } from "../components/Icon";
 import { auth } from "../stores/auth";
 import { theme } from "../stores/theme";
 
@@ -73,9 +73,9 @@ export function Login() {
         >
           <View class="flex-row items-center gap-1.5">
             <Icon
-              src={theme.mode() === "dark" ? icons.sun : icons.moon}
+              icon={theme.mode() === "dark" ? Sun : Moon}
               size={14}
-              tone="muted"
+              class="text-muted-foreground"
             />
             <Text class="text-xs text-muted-foreground">
               {theme.mode() === "dark" ? "白昼" : "夜间"}
@@ -97,7 +97,7 @@ export function Login() {
           </Text>
           <View class="mt-2 flex-row items-center gap-2">
             <View class="h-px w-10 bg-border" />
-            <Icon src={icons.sparkles} size={12} tone="accent" />
+            <Icon icon={Sparkles} size={12} class="text-accent" />
             <View class="h-px w-10 bg-border" />
           </View>
         </View>

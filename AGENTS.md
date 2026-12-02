@@ -368,7 +368,7 @@ import { Moon } from "nsh-icon-tabler";
 - [x] `api/client.ts` + `types.ts` + `merchant-auth.ts`（`dcc6bff`）
 - [x] `SetupPassword` 页（读 token、设密、跳登录）
 - [x] `Login` 页 + `/me` 认证门
-- [ ] 装 `nsh-icon@=0.2.2` / `nsh-icon-tabler@=0.2.2`，替换本地 `Icon.tsx` / `assets/icons` / `icon-set.ts`
+- [x] 装 `nsh-icon@=0.2.2` / `nsh-icon-tabler@=0.2.2`，替换本地 `Icon.tsx` / `assets/icons` / `icon-set.ts`
 - [ ] `Dashboard` 店铺资料
 - [ ] `nsh check` / `nsh test --target web` + 手工验收
 - [ ] 第一版跑通后 commit

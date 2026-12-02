@@ -1,10 +1,10 @@
 import { Text, View } from "nsh";
 import { Button } from "nsh/base";
+import { Icon } from "nsh-icon";
+import { Logout, Moon, Sun } from "nsh-icon-tabler";
 
 import type { MerchantMe } from "../api/types";
-import { icons } from "../assets/icon-set";
 import { theme } from "../stores/theme";
-import { Icon } from "./Icon";
 
 export function TopBar(props: {
   user: MerchantMe;
@@ -27,9 +27,9 @@ export function TopBar(props: {
         >
           <View class="flex-row items-center gap-1.5">
             <Icon
-              src={theme.mode() === "dark" ? icons.sun : icons.moon}
+              icon={theme.mode() === "dark" ? Sun : Moon}
               size={13}
-              tone="muted"
+              class="text-muted-foreground"
             />
             <Text class="text-xs text-muted-foreground">
               {theme.mode() === "dark" ? "白昼" : "夜间"}
@@ -45,7 +45,7 @@ export function TopBar(props: {
           class="rounded-md border border-border px-3 py-1.5 active:bg-muted disabled:opacity-50"
         >
           <View class="flex-row items-center gap-1.5">
-            <Icon src={icons.logOut} size={13} tone="muted" />
+            <Icon icon={Logout} size={13} class="text-muted-foreground" />
             <Text class="text-xs text-muted-foreground">
               {props.signingOut ? "登出中…" : "登出"}
             </Text>

@@ -1,10 +1,10 @@
 import { signal, Text, View } from "nsh";
 import { Button, Input } from "nsh/base";
+import { Icon } from "nsh-icon";
+import { Moon, Sparkles, Sun } from "nsh-icon-tabler";
 
 import { ApiError } from "../api/client";
 import { setupPassword } from "../api/merchant-auth";
-import { icons } from "../assets/icon-set";
-import { Icon } from "../components/Icon";
 import { go } from "../router/location";
 import { theme } from "../stores/theme";
 
@@ -42,7 +42,7 @@ function MissingToken() {
 function SuccessPanel() {
   return (
     <View class="items-center gap-4">
-      <Icon src={icons.sparkles} size={20} tone="primary" />
+      <Icon icon={Sparkles} size={20} class="text-primary" />
       <Text class="text-lg font-semibold text-foreground">密码已设置</Text>
       <Text class="text-center text-sm leading-6 text-muted-foreground">
         正在前往登录页，请用刚才设置的密码登录。
@@ -122,9 +122,9 @@ export function SetupPassword(props: { token: string | null }) {
         >
           <View class="flex-row items-center gap-1.5">
             <Icon
-              src={theme.mode() === "dark" ? icons.sun : icons.moon}
+              icon={theme.mode() === "dark" ? Sun : Moon}
               size={14}
-              tone="muted"
+              class="text-muted-foreground"
             />
             <Text class="text-xs text-muted-foreground">
               {theme.mode() === "dark" ? "白昼" : "夜间"}
@@ -149,7 +149,7 @@ export function SetupPassword(props: { token: string | null }) {
             </Text>
             <View class="mt-2 flex-row items-center gap-2">
               <View class="h-px w-10 bg-border" />
-              <Icon src={icons.sparkles} size={12} tone="accent" />
+              <Icon icon={Sparkles} size={12} class="text-accent" />
               <View class="h-px w-10 bg-border" />
             </View>
           </View>
