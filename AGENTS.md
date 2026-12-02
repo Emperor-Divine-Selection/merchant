@@ -6,10 +6,10 @@
 
 ## 0. 当前状态
 
-- 2026-12-02：用 `nsh init merchant --template ts` 生成，nsh 0.7.2；目前只有模板计数器 demo。
-- 还没接任何 runeshop 接口；git 已初始化，远端 `origin` 是 GitHub `Emperor-Divine-Selection/merchant`。
+- 2026-12-02：用 `nsh init merchant --template ts` 生成，nsh 0.7.2；已改成真实的设密 / 登录入口。
+- 已接商户认证四个接口（setup-password / login / me / logout）；catalog 商品接口还没接。git 已初始化，远端 `origin` 是 GitHub `Emperor-Divine-Selection/merchant`。
 - 后端已就绪：identity `:50051`、gateway `:8080`；商户认证、设密、邀请邮件已通（runeshop commit `e134a9d`）。
-- 邀请邮件链接是 `http://localhost:5174/setup?token=...`，merchant 前端还没实现，链接目前 404。
+- 邀请邮件链接是 `http://localhost:5174/setup?token=...`；设密页已实现，Caddy 负责把 `/setup` 内部重写到 `/`。
 - 设密页、登录页、`/me` 认证门已通；登录后进入商户壳（顶栏 + 登出），店铺详情待做。
 - 下一刀：Dashboard 店铺资料 + 侧栏 / 路由壳；之后再做商品管理。
 
