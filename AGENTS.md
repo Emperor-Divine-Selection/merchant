@@ -363,6 +363,7 @@ import { Moon } from "nsh-icon-tabler";
 10. **Cookie 名**：merchant 是 `session_merchant`，不要误用 operator 的 `session_operator`。
 11. **nsh dev server 没有 SPA fallback**：直接访问 `/setup`、`/login` 是 404；必须靠 Caddy 的 `rewrite @public /`（query 会保留）。
 12. **nsh-icon 版本**：NSH 0.7.2 用 `nsh-icon@=0.2.2` / `nsh-icon-tabler@=0.2.2`；0.2.3 依赖 nsh-core 0.8，会撞两个 nsh-core。`nsh test --target web` 前先 `rustup target add wasm32-unknown-unknown`。
+13. **装了带 Rust 的依赖（如 nsh-icon）要重启 `nsh run`**：热更新只重建 `App.tsx`，不会重建 web runtime，页面上图标会缺失；重启后日志应出现 `built the web runtime of ...`。
 
 ## 10. 下一步
 
