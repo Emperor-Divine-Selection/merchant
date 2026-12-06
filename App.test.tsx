@@ -15,9 +15,12 @@ const merchant = {
   username: "shopkeeper",
   email: "shop@example.com",
   role: "merchant",
+  nickname: "测试店主",
+  avatar_url: "",
   shop_id: "0193a000-0000-7000-8000-000000000002",
   shop_name: "测试店铺",
   permissions: ["catalog.read"],
+  must_change_password: false,
 };
 
 test("shows login when /me is unauthenticated", async () => {

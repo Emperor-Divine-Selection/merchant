@@ -1,4 +1,4 @@
-import { resource } from "nsh";
+import { computed, resource } from "nsh";
 
 import {
   fetchMerchantMe,
@@ -13,6 +13,27 @@ import type { MerchantMe } from "../api/types";
  * - 页面收到 1002 时调 auth.refresh()
  */
 const me = resource(() => fetchMerchantMe());
+
+/**
+ * 只关心「登录态」的粗粒度派生值。
+ * App 读它决定显示登录页、强制改密页还是外壳；
+ * 改昵称 / 头像不会改变这个值，不会把整个 AppShell 重建。
+ */
+const session = computed<
+  "loading" | "anonymous" | "password-change" | "authenticated"
+>(() => {
+  const user = me();
+  if (user === undefined) {
+    return "loading";
+  }
+  if (user === null) {
+    return "anonymous";
+  }
+  if (user.must_change_password) {
+    return "password-change";
+  }
+  return "authenticated";
+});
 
 function currentUser(): MerchantMe | null {
   return me() ?? null;
@@ -59,6 +80,7 @@ function refresh(): void {
 
 export const auth = {
   me,
+  session,
   currentUser,
   isLoggedIn,
   hasPermission,

@@ -17,7 +17,10 @@ export interface MerchantMe {
   username: string;
   email: string;
   role: "merchant";
+  nickname: string;
+  avatar_url: string;
   shop_id: string;
   shop_name: string;
   permissions: string[];
+  must_change_password: boolean;
 }

@@ -1,5 +1,6 @@
 import { mount, Text, View } from "nsh";
 
+import { ToastHost } from "./src/components/ToastHost";
 import { AppShell } from "./src/layouts/AppShell";
 import { Login } from "./src/pages/Login";
 import { SetupPassword } from "./src/pages/SetupPassword";
@@ -68,6 +69,8 @@ function App() {
 
         return <AppShell user={user} />;
       }}
+
+      <ToastHost />
     </View>
   );
 }
