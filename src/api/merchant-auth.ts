@@ -57,3 +57,17 @@ export async function logoutMerchant(): Promise<void> {
     method: "POST",
   });
 }
+
+/**
+ * 修改密码。成功后服务端清 Cookie 并踢掉所有 session，
+ * 前端应回到登录页，用新密码重新登录。
+ */
+export async function changeMerchantPassword(
+  oldPassword: string,
+  newPassword: string,
+): Promise<void> {
+  await request<null>(`${API_PREFIX}/merchant/auth/password`, {
+    method: "POST",
+    body: { old_password: oldPassword, new_password: newPassword },
+  });
+}

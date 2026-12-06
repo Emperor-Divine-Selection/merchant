@@ -2,6 +2,7 @@ import { mount, Text, View } from "nsh";
 
 import { ToastHost } from "./src/components/ToastHost";
 import { AppShell } from "./src/layouts/AppShell";
+import { ForcePasswordChange } from "./src/pages/ForcePasswordChange";
 import { Login } from "./src/pages/Login";
 import { SetupPassword } from "./src/pages/SetupPassword";
 import { location, startLocation } from "./src/router/location";
@@ -48,21 +49,25 @@ function App() {
           return <SetupPassword token={current.token} />;
         }
 
-        const me = auth.me;
-        const user = me();
-
-        if (me.loading()) {
-          return <Splash />;
-        }
-
-        if (me.error()) {
+        if (auth.me.error()) {
           return <ErrorScreen onRetry={() => auth.refresh()} />;
         }
 
-        if (user === undefined) {
+        const state = auth.session();
+
+        if (state === "loading") {
           return <Splash />;
         }
 
+        if (state === "anonymous") {
+          return <Login />;
+        }
+
+        if (state === "password-change") {
+          return <ForcePasswordChange />;
+        }
+
+        const user = auth.currentUser();
         if (user === null) {
           return <Login />;
         }

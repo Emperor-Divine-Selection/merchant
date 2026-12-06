@@ -79,6 +79,47 @@ test("toggles password visibility", async () => {
   expect(app.accessibility("id:login-password-toggle")?.label).toBe("隐藏密码");
 });
 
+test("forces a password change before entering the shell", async () => {
+  const app = await open("./App.tsx", {
+    platform: "web",
+    width: 1280,
+    height: 800,
+    network: {
+      "GET */api/merchant/auth/me": {
+        status: 200,
+        body: envelope(0, "ok", { ...merchant, must_change_password: true }),
+      },
+      "POST */api/merchant/auth/password": {
+        status: 200,
+        body: envelope(0, "ok"),
+      },
+      "POST */api/merchant/auth/logout": {
+        status: 200,
+        body: envelope(0, "ok"),
+      },
+    },
+  });
+
+  await app.waitFor("text:修改初始密码");
+  expect(app.shows("id:sign-out")).toBe(false);
+
+  await app.type("id:force-password-old", "staffpass456");
+  await app.type("id:force-password-new", "newpass123");
+  await app.type("id:force-password-confirm", "newpass123");
+  await app.press("id:force-password-submit");
+
+  await app.waitFor("id:login-submit");
+  expect(app.texts()).toContain("密码已修改");
+
+  const request = app
+    .requests()
+    .find((item) => item.url.includes("/merchant/auth/password"));
+  expect(JSON.parse(request?.body ?? "{}")).toEqual({
+    old_password: "staffpass456",
+    new_password: "newpass123",
+  });
+});
+
 test("logs in, shows the shop, and logs out", async () => {
   let loggedIn = false;
 
