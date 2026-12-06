@@ -2,22 +2,22 @@
 
 > 这份文档是 merchant 仓库的 **agent 工作说明 + 局部规格**。
 > 后端契约的唯一真相是 `../runeshop/AGENTS.md` 的 §5 / §6 / §7；设计风格与 `../operator/AGENTS.md` 保持一致。
-> 最后更新：2026-12-02
+> 最后更新：2026-12-07
 
 ## 0. 当前状态
 
-- 2026-12-02：用 `nsh init merchant --template ts` 生成，nsh 0.7.2；已改成真实的设密 / 登录入口。
-- 已接商户认证四个接口（setup-password / login / me / logout）；catalog 商品接口还没接。git 已初始化，远端 `origin` 是 GitHub `Emperor-Divine-Selection/merchant`。
-- 后端已就绪：identity `:50051`、gateway `:8080`；商户认证、设密、邀请邮件已通（runeshop commit `e134a9d`）。
-- 邀请邮件链接是 `http://localhost:5174/setup?token=...`；设密页已实现，Caddy 负责把 `/setup` 内部重写到 `/`。
-- 设密页、登录页、`/me` 认证门、Dashboard（店铺资料 + 权限）和侧栏 / NavStack 路由壳已通。
-- 下一刀：手工验收（真实邮件邀请 → 设密 → 登录），之后接 catalog 商品管理。
+- 前端已完成：设密页、登录页、`/me` 认证门、Dashboard（店铺 + 账号 + 权限）、侧栏 / NavStack 路由壳、明暗主题。
+- 已接接口只有认证四个：setup-password / login / me / logout；其余后端接口还没接。
+- 后端最新：runeshop `bcb17c2`（2026-12-07）。商户认证、店铺资料、商品全链路、字典读取、员工 / 角色组、审计查询都已就绪。
+- **当前阻塞**：员工或新建账号 `must_change_password = true` 时，登录后业务接口统一返回 `1008`；前端还没有强制改密页，账号会卡住。
+- 下一刀：手工验收（真实邀请 → 设密 → 登录），然后按「强制改密 → 账号资料 → 店铺资料 → 商品管理」顺序接。
+- 交易域（库存 / 订单）后端尚未开始，前端不要提前做。
 
 ## 1. 定位与边界
 
 **是什么**
 
-- runeshop 的商户中心；第一版只做「设密 → 登录 → 店铺资料」。
+- runeshop 的商户中心：设密 / 登录 / 店铺资料 / 商品管理 / 员工与角色组 / 审计。
 - 它是后端契约的可视化探针：让商户认证、Cookie、权限、错误码在界面上真正跑一遍。
 - 这是学习项目，主要目标是**学透服务间通信**；前端越薄，后端切片推进越快。
 
@@ -26,7 +26,7 @@
 - 不是运营端 `operator/`，也不是用户商店 `storefront/`。
 - 不是入驻申请提交页：`POST /merchant/applications` 是公开接口，属于申请人侧，merchant 中心不做。
 - 不碰后端代码；契约以 runeshop 文档为准。
-- 不做 SSR / 移动端 / 通用后台框架；先把设密 + 登录跑通。
+- 不做 SSR / 移动端 / 通用后台框架；先把商户日常操作跑通。
 
 **独立性**
 
@@ -251,7 +251,11 @@ http://localhost:5174 {
 - `MERCHANT_APP_URL=http://localhost:5174`，邮件里的 `/setup?token=...` 会落到这里。
 - **全程只用 `localhost`**，不要混用 `127.0.0.1`；Caddy 的 site block 只匹配 `localhost`。
 - 检查 / 测试：`nsh check`、`nsh test --target web`。
-- 测试账号：没有固定商户号；先通过运营审批，再从 Mailpit（`:8025`）拿设密链接，设密后登录。
+- 本地现有测试账号（不是种子数据，重建库后要重新创建）：
+  - `mailtest` / `mailpass999`（店主）
+  - `mailtest2` / `mailpass456`
+  - `staff1` / `staffpass456`（员工，含商品 / 审计权限；首次登录需改密）
+- 新商户走：运营审批 → Mailpit（`:8025`）拿设密链接 → 设密 → 登录。
 
 ## 5. 后端契约（唯一真相：runeshop/AGENTS.md §5–§7）
 
@@ -274,17 +278,84 @@ type Api<T> = {
 
 ### 5.2 商户端接口
 
-| 方法 | gateway 路径 | 认证 | 成功 | 常见失败 |
-|---|---|---|---|---|
-| POST | `/merchant/auth/setup-password` | 公开，token 是凭据 | `code:0` | `1003` 参数、`1006` token 已用/失效 |
-| POST | `/merchant/auth/login` | 公开 | `code:0` + `session_merchant` Cookie | `1001` 密码错/未激活、`1002` 冻结、`1007` 频率限制 |
-| GET | `/merchant/auth/me` | 登录 | `{id, username, email, role, shop_id, shop_name, permissions}` | `1002` |
-| POST | `/merchant/auth/logout` | 登录 | `code:0`，清 Cookie，幂等 | —— |
+后端最新进度以 `../runeshop/AGENTS.md` §0 / §7 为准；下面是 merchant 要用的路径。
+
+**认证 / 账号**
+
+| 方法 | gateway 路径 | 说明 |
+|---|---|---|
+| POST | `/merchant/auth/setup-password` | 公开，token 是凭据；`{token, password}`；成功不自动登录 |
+| POST | `/merchant/auth/login` | 公开；成功写 `session_merchant` Cookie |
+| GET | `/merchant/auth/me` | `{id, username, email, role, nickname, avatar_url, shop_id, shop_name, permissions, must_change_password}` |
+| POST | `/merchant/auth/logout` | 幂等，清 Cookie |
+| PATCH | `/merchant/auth/me` | `{nickname}`；trim 后 2–32 字符；空串 = 清空 |
+| POST | `/merchant/auth/avatar` | 原始图片字节，≤5 MB；返回 `{avatar_url}` |
+| DELETE | `/merchant/auth/avatar` | 无 body |
+| POST | `/merchant/auth/password` | `{old_password, new_password}`；成功清 Cookie、踢全端 |
+
+**店铺**
+
+| 方法 | gateway 路径 | 说明 |
+|---|---|---|
+| GET | `/merchant/shop` | `{id, name, description, logo_url, status, created_at, updated_at}` |
+| PATCH | `/merchant/shop` | `{description}`；≤500 字；空串 = 清空 |
+| POST | `/merchant/shop/logo` | 原始图片字节，≤5 MB；返回 `{logo_url}` |
+
+**字典（只读）**
+
+| 方法 | gateway 路径 | 说明 |
+|---|---|---|
+| GET | `/merchant/categories` | 有效 active 类目树，节点带 `is_leaf` |
+| GET | `/merchant/categories/{id}/attributes` | 类目参数 + 选项 |
+| GET | `/merchant/brands?status=&page=&page_size=` | 只返回 active 品牌 |
+| GET | `/merchant/spec-groups` | 规格组 + 规格值 |
+
+**商品**
+
+| 方法 | gateway 路径 | 说明 |
+|---|---|---|
+| GET | `/merchant/products?status=&archived=&page=&page_size=` | 本店商品列表 + 价格区间 / SKU 数 / 封面 |
+| GET | `/merchant/products/{id}` | 商品详情：图集 / SKU / 参数 / 类目 / 品牌 |
+| POST | `/merchant/products/images` | 原始图片字节，≤5 MB；返回 `{image_key, image_url}` |
+| POST | `/merchant/products` | 创建商品：图片 + SKU + 参数一个事务；固定 `draft` |
+| PATCH | `/merchant/products/{id}` | 名称 / 副标题 / 描述 / 品牌 |
+| PATCH | `/merchant/products/{id}/attributes` | 参数整体替换 |
+| PUT | `/merchant/products/{id}/images` | 图集整体替换 |
+| POST | `/merchant/products/{id}/skus` | 新增 SKU；规格组合创建后不可变 |
+| PATCH | `/merchant/skus/{id}` | 改 SKU 编码 / 状态 |
+| PATCH | `/merchant/skus/{id}/price` | 改价；划线价 `0` = 清空 |
+| DELETE | `/merchant/skus/{id}` | 至少保留一个 SKU |
+| POST | `/merchant/products/{id}/publish` | 上架（幂等，上架前重新校验） |
+| POST | `/merchant/products/{id}/off-shelf` | 下架（幂等） |
+| POST | `/merchant/products/{id}/archive` | 归档；禁止编辑 / 上下架 / SKU 操作 |
+| POST | `/merchant/products/{id}/restore` | 恢复；不自动上架 |
+
+**员工 / 角色组**
+
+| 方法 | gateway 路径 | 说明 |
+|---|---|---|
+| GET | `/merchant/staff?page=&page_size=` | 本店员工列表 |
+| POST | `/merchant/staff` | `{username, email, password, role_id}`；只能绑本店自建组 |
+| PATCH | `/merchant/staff/{id}` | `{role_id}`；换组立即生效 |
+| POST | `/merchant/staff/{id}/disable` / `enable` | 停用 / 启用；停用踢旧 session |
+| POST | `/merchant/staff/{id}/reset-password` | `{password}`；重置后下次登录强制改密 |
+| GET | `/merchant/permissions` | 商户端权限目录（22 条） |
+| GET / POST | `/merchant/roles` | 角色组列表 / 建组 |
+| PATCH / DELETE | `/merchant/roles/{id}` | 改名 / 改权限 / 删组 |
+
+**审计**
+
+| 方法 | gateway 路径 | 说明 |
+|---|---|---|
+| GET | `/merchant/audit-logs?action=&actor_id=&target_type=&target_id=&from=&to=&page=&page_size=` | 只含本店；`detail` 是 JSON 对象；`from` / `to` 用 RFC3339 |
 
 - 前端路径统一加 `/api` 前缀：`/api/merchant/...`，Caddy 会剥掉 `/api`
 - **设密成功不自动登录**：回到登录页，用新密码登录
 - `session_merchant` 是 httpOnly Cookie；JS 不持有 token
 - `/me` 是当前商户的唯一真相；登录响应只回 `code:0`
+- `permissions`：`owner` 返回 `["*"]`，员工返回真实权限码；前端按权限隐藏入口，服务端仍会拦
+- 需要权限的业务接口（商品 / 字典 / 店铺 / 员工 / 角色 / 审计）在
+  `must_change_password = true` 时返回 `1008`；`/me`、改密、登出、昵称、头像仍可用
 
 ### 5.3 类型
 
@@ -294,11 +365,18 @@ type MerchantMe = {
   username: string;
   email: string;
   role: "merchant";
+  nickname: string;             // 空串 = 未设置
+  avatar_url: string;           // 空串 = 未设置
   shop_id: string;
   shop_name: string;
-  permissions: string[];
+  permissions: string[];        // owner = ["*"]
+  must_change_password: boolean;
 };
 ```
+
+- 昵称空串显示 `username`
+- `must_change_password = true` 时先走强制改密页；不要去请求业务接口
+- 员工 `permissions` 来自角色组，换组后每次 `/me` 都会变
 
 ### 5.4 错误码
 
@@ -306,10 +384,13 @@ type MerchantMe = {
 |---|---|---|
 | 0 | 成功 | —— |
 | 1001 | 密码错 / 未激活 | 登录表单提示 |
-| 1002 | 未登录 / 失效 / 跨端 | 回登录页 |
+| 1002 | 未登录 / 失效 / 跨端 / 账号或店铺冻结 | 回登录页 |
 | 1003 | 参数不合法 | 表单标红 |
-| 1006 | setup token 已用 / 失效 | 提示重新发起邀请 |
+| 1004 | 用户名 / 邮箱 / 角色名被占用 | 表单提示更换 |
+| 1005 | 没有这个操作的权限 | 隐藏入口或提示无权限 |
+| 1006 | setup token 已用 / 失效，或目标不存在 / 状态已变 | 提示刷新或重新邀请 |
 | 1007 | 登录频率限制 | 提示稍后再试 |
+| 1008 | 需要先改初始密码 | 跳强制改密页；不要在业务页反复重试 |
 | 5000 | 传输层 / 内部错误 | 通用错误 |
 
 ## 6. 页面与路由
@@ -335,7 +416,7 @@ type MerchantMe = {
 
 ### `/dashboard`（登录后）
 
-第一版只展示：
+当前只展示：
 
 ```text
 shop_name / shop_id
@@ -343,7 +424,7 @@ username / email
 role / permissions
 ```
 
-不做商品管理；等 catalog 后端跑通再加。
+下一步接店铺资料编辑（简介 + logo）和商品管理；后端接口已经就绪。
 
 ### 认证门
 
@@ -357,6 +438,23 @@ me() 是商户  → AppShell
 - `1002` → 回登录页
 - 刷新页面仍然登录（Cookie 在）
 - 登出失败也清本地状态
+- `must_change_password = true` → 强制改密页，不进入 AppShell
+- 业务接口收到 `1008` → 同样切到强制改密页，避免在页面里反复报错
+
+### 待接页面（后端已就绪）
+
+| 页面 | 接口 | 优先级 |
+|---|---|---|
+| 强制改密 | `POST /merchant/auth/password` | 最高（否则员工账号卡死） |
+| 账号资料 | `PATCH /merchant/auth/me` + 头像 + 改密 | 高 |
+| 店铺资料 | `GET/PATCH /merchant/shop` + `POST /merchant/shop/logo` | 高 |
+| 商品列表 | `GET /merchant/products` | 高 |
+| 商品创建 / 编辑 | 商品 + 图片 + 参数 + SKU | 主体工作 |
+| 员工管理 | `/merchant/staff...` | 中 |
+| 角色组 | `/merchant/roles...` + `/merchant/permissions` | 中 |
+| 审计日志 | `/merchant/audit-logs` | 低 |
+
+商品创建前先读字典：类目树 → 类目参数 → 品牌 / 规格组。商品图片必须先调 `POST /merchant/products/images` 拿 `image_key`，再提交商品。
 
 ## 7. 目录结构（目标）
 
@@ -365,9 +463,13 @@ merchant/
 ├── App.tsx                 # 入口：设密/登录/认证门
 ├── src/
 │   ├── api/
-│   │   ├── types.ts        # 信封 / MerchantMe
+│   │   ├── types.ts        # 信封 / MerchantMe / 领域类型
 │   │   ├── client.ts       # fetch 封装（从 operator 复制）
-│   │   └── merchant-auth.ts # setup / login / me / logout
+│   │   ├── merchant-auth.ts # setup / login / me / logout / 改密 / 资料
+│   │   ├── merchant-shop.ts # 店铺资料 + logo
+│   │   ├── merchant-catalog.ts # 字典 + 商品 + SKU
+│   │   ├── merchant-staff.ts   # 员工 + 角色组
+│   │   └── merchant-audit.ts   # 审计日志
 │   ├── stores/
 │   │   ├── auth.ts         # 全局会话
 │   │   └── theme.ts        # 明暗模式（从 operator 复制）
@@ -378,12 +480,21 @@ merchant/
 │   ├── pages/
 │   │   ├── SetupPassword.tsx
 │   │   ├── Login.tsx
-│   │   └── Dashboard.tsx
+│   │   ├── Dashboard.tsx
+│   │   ├── ChangePassword.tsx  # 强制改密 / 主动改密
+│   │   ├── Profile.tsx         # 昵称 / 头像
+│   │   ├── Shop.tsx            # 店铺资料 + logo
+│   │   ├── Products.tsx        # 商品列表
+│   │   ├── ProductEdit.tsx     # 创建 / 编辑 + SKU
+│   │   ├── Staff.tsx           # 员工
+│   │   ├── Roles.tsx           # 角色组
+│   │   └── AuditLogs.tsx       # 审计
 │   ├── components/
 │   │   ├── Routes.tsx
 │   │   ├── Sidebar.tsx
 │   │   ├── TopBar.tsx
-│   │   └── StatusBadge.tsx # 需要时再加
+│   │   ├── StatusBadge.tsx
+│   │   └── catalog/            # 商品表单 / 图片 / SKU 子组件
 │   └── utils/
 │       └── format.ts       # 纯函数：时间格式化
 ├── dev/Caddyfile
@@ -465,6 +576,21 @@ import { Moon } from "nsh-icon-tabler";
 - [x] 对齐 operator 登录页交互（autoFocus / 回车跳转 / 密码可见）
 - [ ] 手工验收：邮件邀请 → 设密 → 登录 → 登出
 - [ ] 第一版跑通后 commit
+
+接后端最新接口（runeshop `bcb17c2`，2026-12-07）：
+
+- [ ] 强制改密页：`must_change_password = true` / 业务接口 `1008` → 只显示改密
+- [ ] 账号资料：昵称 / 头像 / 主动改密
+- [ ] 店铺资料：简介 + logo
+- [ ] 商品列表（状态 / 归档筛选 / 分页）
+- [ ] 商品创建 / 编辑（图集 + 参数 + SKU）
+- [ ] 上下架 / 归档 / 恢复
+- [ ] 员工列表 / 建号 / 换组 / 停用 / 启用 / 重置密码
+- [ ] 角色组（列表 / 建组 / 勾权限 / 删组）
+- [ ] 审计日志（过滤 + 分页）
+- [ ] 侧栏按 `permissions` 隐藏入口
+
+交易域（库存 / 订单）后端还没开始，等 runeshop §16 第 6 项之后再说。
 
 ## 11. 验收清单
 
