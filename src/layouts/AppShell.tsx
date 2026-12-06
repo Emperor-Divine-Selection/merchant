@@ -37,14 +37,19 @@ export function AppShell(props: { user: MerchantMe }) {
 
   return (
     <View class="flex-1 flex-row bg-background">
-      <Sidebar onHome={() => nav.popToRoot()} />
+      <Sidebar
+        user={props.user}
+        signingOut={signingOut()}
+        onHome={() => nav.popToRoot()}
+        onSignOut={signOut}
+      />
 
       <View class="flex-1">
         <TopBar
           title={currentTitle(nav)}
-          user={props.user}
-          signingOut={signingOut()}
-          onSignOut={signOut}
+          groupLabel="店铺"
+          canGoBack={nav.routes().length > 1}
+          onBack={() => nav.pop()}
         />
 
         <Routes nav={nav} user={props.user} />

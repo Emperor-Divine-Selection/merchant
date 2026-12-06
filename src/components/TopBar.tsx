@@ -1,54 +1,75 @@
 import { Text, View } from "nsh";
 import { Button } from "nsh/base";
 import { Icon } from "nsh-icon";
-import { Logout, Moon, Sun } from "nsh-icon-tabler";
+import { ChevronLeft, Moon, Sun } from "nsh-icon-tabler";
 
-import type { MerchantMe } from "../api/types";
 import { theme } from "../stores/theme";
+
+function BackButton(props: { onPress: () => void }) {
+  return (
+    <Button
+      onPress={props.onPress}
+      accessibilityLabel="返回"
+      class="h-8 w-8 items-center justify-center rounded-md border border-transparent hover:border-border hover:bg-muted active:bg-muted"
+    >
+      <Icon icon={ChevronLeft} size={16} class="text-muted-foreground" />
+    </Button>
+  );
+}
+
+function ThemeButton() {
+  const label = () =>
+    theme.mode() === "dark" ? "切换为白昼秘仪" : "切换为暗夜秘仪";
+
+  return (
+    <Button
+      testID="theme-toggle"
+      onPress={() => theme.toggle()}
+      accessibilityLabel={label()}
+      class="h-8 w-8 items-center justify-center rounded-md border border-transparent hover:border-border hover:bg-muted active:bg-muted"
+    >
+      <Icon
+        icon={theme.mode() === "dark" ? Sun : Moon}
+        size={15}
+        class="text-muted-foreground"
+      />
+    </Button>
+  );
+}
 
 export function TopBar(props: {
   title: string;
-  user: MerchantMe;
-  signingOut: boolean;
-  onSignOut: () => void;
+  groupLabel?: string;
+  canGoBack: boolean;
+  onBack: () => void;
 }) {
   return (
-    <View class="h-14 flex-row items-center justify-between border-b border-border bg-card px-6">
-      <Text class="text-sm tracking-[0.18em] text-foreground">
-        {props.title}
-      </Text>
-
+    <View class="h-16 shrink-0 flex-row items-center justify-between border-b border-border bg-card px-6">
       <View class="flex-row items-center gap-3">
-        <Button
-          onPress={() => theme.toggle()}
-          class="rounded-md border border-border px-3 py-1.5 active:bg-muted"
-        >
-          <View class="flex-row items-center gap-1.5">
-            <Icon
-              icon={theme.mode() === "dark" ? Sun : Moon}
-              size={13}
-              class="text-muted-foreground"
-            />
-            <Text class="text-xs text-muted-foreground">
-              {theme.mode() === "dark" ? "白昼" : "夜间"}
-            </Text>
-          </View>
-        </Button>
-        <Text class="text-xs text-muted-foreground">{props.user.username}</Text>
-        <Button
-          testID="sign-out"
-          onPress={props.onSignOut}
-          disabled={props.signingOut}
-          busy={props.signingOut}
-          class="rounded-md border border-border px-3 py-1.5 active:bg-muted disabled:opacity-50"
-        >
-          <View class="flex-row items-center gap-1.5">
-            <Icon icon={Logout} size={13} class="text-muted-foreground" />
-            <Text class="text-xs text-muted-foreground">
-              {props.signingOut ? "登出中…" : "登出"}
-            </Text>
-          </View>
-        </Button>
+        {props.canGoBack ? <BackButton onPress={props.onBack} /> : null}
+        {props.canGoBack ? <View class="h-5 w-px bg-border" /> : null}
+
+        <View class="flex-row items-center gap-2">
+          {() =>
+            props.groupLabel === undefined ? null : (
+              <Text class="text-xs text-muted-foreground">
+                {props.groupLabel}
+              </Text>
+            )
+          }
+          {() =>
+            props.groupLabel === undefined ? null : (
+              <Text class="text-[10px] text-border">/</Text>
+            )
+          }
+          <Text class="text-sm font-medium text-foreground">
+            {props.title}
+          </Text>
+        </View>
+      </View>
+
+      <View class="flex-row items-center gap-2">
+        <ThemeButton />
       </View>
     </View>
   );
