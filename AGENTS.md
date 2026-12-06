@@ -66,15 +66,103 @@ border-border   text-primary   text-destructive
 | accent | `#6d4aff` | `#a78bfa` |
 | destructive | `#b8324f` | `#ff5c7a` |
 
-状态色（待审/通过/拒绝）集中在 `StatusBadge`，用 light/dark 两套 palette，不要散在页面里。
+状态色（待审/通过/拒绝/冻结/停用）集中在 `StatusPill`，用 light/dark 两套 palette，不要散在页面里。
 
 ### 布局
 
-- 侧栏 + 顶栏 + 内容区，和 operator 同一套壳。
-- 页面根容器用 `w-full flex-1`；不要让内容被 `max-w` 收窄，除非明确要阅读宽度。
-- 内容区用 `gap` / `padding` 做节奏，不要靠大面积空白。
-- 表格行高约 56px；hover / active 用 `bg-muted`；首字母头像用 `bg-muted text-primary`。
-- 卡片：`rounded-xl border border-border bg-card`，需要层次时加轻阴影，不要重投影。
+当前 operator 的硬尺寸：
+
+- 侧栏 **232px**；当前 merchant 是 220px，需要对齐。
+- 顶栏 **64px**；当前 merchant 是 56px，需要对齐。
+- 内容区 `p-6`，页面根容器用 `w-full flex-1 bg-background`；不要用 `max-w` 把后台页面收窄。
+- 页面头部统一三层：
+  - eyebrow：10px，uppercase，tracking 0.3em，muted
+  - 标题：24px，semibold，tracking 0.04em
+  - 说明：12px，muted
+- 普通表格：表头 40px，行高 48px。
+- 商品列表因为有封面图，行高可以 56px。
+- 卡片：`rounded-xl border border-border bg-card`；内部分组用 `rounded-xl border border-border bg-background/40 p-5`。
+- 分组标题：10px，uppercase，tracking 0.2em，muted。
+
+### 列表和表格
+
+- 列表用来扫读和做决定，不是数据库浏览器。
+- 列表里不要出现 UUID；技术 ID 只放详情。
+- 主列放人能认出的信息：名称、账号、店铺、状态、数量、时间。
+- 表头文字 10px，uppercase，tracking 0.16em，muted。
+- 单元格 `px-4`；行底 `border-b border-border`；hover 用 `bg-muted/40`。
+- 空状态、加载骨架、错误重试必须有。
+- 分页页码之间保留 10px 间距。
+
+### 按钮
+
+- 主按钮：`rounded-md bg-primary px-3 py-2`，文字 12px semibold `text-primary-foreground`。
+- 次按钮：`rounded-md border border-border px-3 py-2`，文字 12px muted，hover `bg-muted`。
+- 危险按钮：`border-destructive/30 bg-destructive/10 text-destructive`；只有最终确认才用实心 `bg-destructive`。
+- 行内小操作：`px-2.5 py-1.5`，文字 11px。
+- 提交中禁用并显示 busy，不允许重复点击。
+
+### 状态徽章
+
+所有状态统一走一个 `StatusPill`：
+
+- `rounded-full border px-2.5 py-1`
+- 圆点 6px，文字 11px medium，间距 6px
+- 成功：绿色；提醒：琥珀色；危险：红色；中性：`border-border bg-muted/40 text-foreground/70`
+- 状态到颜色、文案的映射集中在组件里，不要每个页面自己写一套。
+- 列表和详情使用同一个徽章。
+
+### 弹窗
+
+- 详情：720px，居中。
+- 表单：520px，居中。
+- 删除 / 小确认：420px，居中。
+- 卡片：`rounded-2xl border border-border bg-card`。
+- 背景 120ms 淡入；卡片 150ms 淡入。
+- 不要缩放、不要上下位移；退场约 200ms 后再卸载。
+- 同一时间只开一个弹窗。
+- 破坏性操作优先在详情底部内联确认，不要随便再叠一层弹窗。
+- 提交中禁用 Esc 和点遮罩关闭。
+
+### Toast
+
+- 右上角 380px 卡片，左侧 3px 状态色条，32px 图标色块。
+- 标题 14px，描述 12px / 行高 20px。
+- 成功 3.2 秒，信息 4.2 秒，错误 6 秒。
+- 悬停展开并暂停计时；右滑或 Esc 关闭。
+- 统一用 `toast.success / error / info`，不要手写 alert 或临时浮层。
+
+### 表单
+
+- 标签在上，hint 在右，10px muted。
+- 输入框：`rounded-lg border border-border bg-background px-3 py-2.5`，focus `border-primary`。
+- 错误在表单内联显示，`text-destructive`。
+- 提交前校验空值、长度和格式；提交中禁用按钮。
+
+### 图片 / 头像
+
+- 有真实图片就显示图片，没有就用首字方块兜底。
+- 店铺 / 品牌 / 商品用圆角方形；人用圆形。
+- 统一走 `EntityAvatar` 一类组件，不要每页自己拼 Avatar。
+- 没有真实图片字段时不要硬塞装饰图。
+
+### 错误提示
+
+- 页面里不要出现 HTTP、JSON、RPC、502、trace 这类技术词。
+- 使用人话：
+  - 「没有权限」
+  - 「店铺名已被占用」
+  - 「这个商户已被冻结」
+  - 「服务暂时不可用，请稍后重试」
+- 业务失败也常是 HTTP 200，结果看 `code`。
+- `1002` 回登录；`1005` 无权限；`1006` 状态已变更并刷新；`1008` 强制改密；`5000` 服务异常并保留重试。
+- 统一走 `apiErrorMessage`，不要每页自己拼错误文案。
+
+### 权限
+
+- 侧栏入口和危险按钮按权限隐藏；服务端仍会再拦。
+- `permissions` 可能是 `["*"]`，先走通配。
+- 动作按钮按 `create / edit / delete / freeze` 等细粒度权限隐藏。
 
 ### 图标
 
