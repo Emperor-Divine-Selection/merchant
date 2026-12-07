@@ -60,7 +60,11 @@ export function groupForRoute(route: Route | undefined): NavGroup | undefined {
   if (route === undefined) {
     return undefined;
   }
-  if (route.name === "product" || route.name === "product-edit") {
+  if (
+    route.name === "product" ||
+    route.name === "product-edit" ||
+    route.name === "product-create"
+  ) {
     return NAV_GROUPS.find((group) => group.key === "product");
   }
   return NAV_GROUPS.find((group) =>

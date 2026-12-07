@@ -730,6 +730,65 @@ test("edits a SKU price", async () => {
   });
 });
 
+test("opens product create wizard and starts with base info", async () => {
+  const app = await open("./App.tsx", {
+    platform: "web",
+    width: 1280,
+    height: 800,
+    network: {
+      "GET */api/merchant/auth/me": {
+        status: 200,
+        body: envelope(0, "ok", { ...merchant, permissions: ["*"] }),
+      },
+      "GET */api/merchant/products?*": {
+        status: 200,
+        body: envelope(
+          0,
+          "ok",
+          { items: [] },
+          { total: 0, page: 1, page_size: 20 },
+        ),
+      },
+      "GET */api/merchant/categories": {
+        status: 200,
+        body: envelope(0, "ok", [
+          {
+            id: "cat-1",
+            name: "手机",
+            sort_order: 0,
+            is_leaf: true,
+            children: [],
+          },
+        ]),
+      },
+      "GET */api/merchant/brands*": {
+        status: 200,
+        body: envelope(0, "ok", []),
+      },
+    },
+  });
+
+  await app.waitFor("id:sidebar-products");
+  await app.press("id:sidebar-products");
+  await app.waitFor("id:product-create");
+  await app.press("id:product-create");
+
+  await app.waitFor("text:新建商品");
+  await app.waitFor("text:基础信息");
+
+  await app.press("id:create-next");
+  await app.waitFor("text:请选择类目");
+
+  await app.press("id:create-category");
+  await app.waitFor("text:手机");
+  await app.press("text:手机");
+  await app.type("id:create-name", "新商品");
+
+  await app.press("id:create-next");
+  await app.waitFor("text:商品图集");
+  expect(app.texts()).toContain("还没有商品图，先上传一张");
+});
+
 test("logs in, shows the shop, and logs out", async () => {
   let loggedIn = false;
 

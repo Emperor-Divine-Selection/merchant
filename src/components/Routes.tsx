@@ -2,6 +2,7 @@ import { NavPage, NavStack, type NavStackState } from "nsh/base";
 
 import { Account } from "../pages/Account";
 import { Dashboard } from "../pages/Dashboard";
+import { ProductCreate } from "../pages/ProductCreate";
 import { ProductDetail } from "../pages/ProductDetail";
 import { ProductEdit } from "../pages/ProductEdit";
 import { Products } from "../pages/Products";
@@ -34,6 +35,22 @@ export function Routes(props: { nav: NavStackState<Route> }) {
               <Products
                 onOpen={(productId) =>
                   props.nav.push({ name: "product", productId })
+                }
+                onCreate={() => props.nav.push({ name: "product-create" })}
+              />
+            </NavPage>
+          );
+        }
+
+        if (route.name === "product-create") {
+          return (
+            <NavPage class="flex-1" animation="none">
+              <ProductCreate
+                onCreated={(productId) =>
+                  props.nav.setRoutes([
+                    { name: "products" },
+                    { name: "product", productId },
+                  ])
                 }
               />
             </NavPage>
