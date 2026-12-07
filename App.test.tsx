@@ -922,12 +922,14 @@ test("updates the attribute select trigger after choosing", async () => {
   expect(app.shows("text:黑")).toBe(false);
 });
 
-test("lists staff and creates an account", async () => {
+test("lists staff, edits role, toggles status, and resets password", async () => {
   let created = false;
   let lastCreate: Record<string, unknown> | null = null;
+  let lastRole: Record<string, unknown> | null = null;
+  let lastReset: Record<string, unknown> | null = null;
   let lastListUrl = "";
 
-  const staff = {
+  let staff = {
     id: "staff-1",
     username: "小王",
     email: "wang@example.com",
@@ -991,6 +993,15 @@ test("lists staff and creates an account", async () => {
             created_at: "2026-12-01T00:00:00Z",
             updated_at: "2026-12-01T00:00:00Z",
           },
+          {
+            id: "role-2",
+            code: "lead",
+            name: "主管",
+            is_protected: false,
+            permissions: ["product.view", "staff.view"],
+            created_at: "2026-12-01T00:00:00Z",
+            updated_at: "2026-12-01T00:00:00Z",
+          },
         ]),
       },
       "POST */api/merchant/staff": (request: StubRequest) => {
@@ -1000,6 +1011,32 @@ test("lists staff and creates an account", async () => {
         >;
         created = true;
         return { status: 200, body: envelope(0, "ok", createdStaff) };
+      },
+      "PATCH */api/merchant/staff/staff-1": (request: StubRequest) => {
+        lastRole = JSON.parse(request.body ?? "{}") as Record<
+          string,
+          unknown
+        >;
+        staff = {
+          ...staff,
+          role_id: lastRole.role_id as string,
+          role_name: lastRole.role_id === "role-2" ? "主管" : "店员",
+          role_code: lastRole.role_id === "role-2" ? "lead" : "clerk",
+        };
+        return { status: 200, body: envelope(0, "ok", staff) };
+      },
+      "POST */api/merchant/staff/staff-1/disable": () => {
+        staff = { ...staff, status: "disabled" };
+        return { status: 200, body: envelope(0, "ok", staff) };
+      },
+      "POST */api/merchant/staff/staff-1/reset-password": (
+        request: StubRequest,
+      ) => {
+        lastReset = JSON.parse(request.body ?? "{}") as Record<
+          string,
+          unknown
+        >;
+        return { status: 200, body: envelope(0, "ok") };
       },
     },
   });
@@ -1011,11 +1048,35 @@ test("lists staff and creates an account", async () => {
   expect(lastListUrl).toContain("page=1");
   expect(lastListUrl).toContain("page_size=20");
 
+  await app.press("id:staff-role-staff-1");
+  await app.waitFor("text:更换角色组");
+  await app.press("id:staff-role-choice-role-2");
+  await app.press("id:staff-role-save");
+  await app.waitFor("text:角色组已更新");
+  expect(lastRole).toMatchObject({ role_id: "role-2" });
+
+  await app.press("id:staff-toggle-staff-1");
+  await app.waitFor("text:停用员工");
+  await app.press("id:staff-status-confirm");
+  await app.waitFor("text:员工已停用");
+
+  await app.press("id:staff-reset-staff-1");
+  await app.waitFor("text:重置员工密码");
+  await app.type("id:staff-reset-password", "newpass456");
+  await app.type("id:staff-reset-confirm", "newpass456");
+  await app.press("id:staff-reset-save");
+  await app.waitFor("text:密码已重置");
+  expect(lastReset).toEqual({ password: "newpass456" });
+
   await app.press("id:staff-tab-disabled");
   await app.waitUntil(() => lastListUrl.includes("status=disabled"));
+  await app.waitFor("text:密码已重置", {
+    state: "gone",
+    timeout: 7000,
+  });
 
   await app.press("id:staff-create");
-  await app.waitFor("text:新建员工");
+  await app.waitFor("id:staff-create-username");
   await app.type("id:staff-create-username", "小李");
   await app.type("id:staff-create-email", "li@example.com");
   await app.type("id:staff-create-password", "staffpass789");

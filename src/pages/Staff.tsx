@@ -4,7 +4,10 @@ import { Button, Input } from "nsh/base";
 import { ApiError } from "../api/client";
 import { listMerchantRoles } from "../api/merchant-roles";
 import { listMerchantStaff } from "../api/merchant-staff";
-import type { StaffStatusFilter } from "../api/types";
+import type {
+  MerchantStaff,
+  StaffStatusFilter,
+} from "../api/types";
 import { FilterTabs, type FilterTab } from "../components/list/FilterTabs";
 import { ListEmpty } from "../components/list/ListEmpty";
 import { ListError } from "../components/list/ListError";
@@ -13,6 +16,7 @@ import {
   type SkeletonColumn,
 } from "../components/list/TableSkeleton";
 import { CreateStaffDialog } from "../components/staff/CreateStaffDialog";
+import { StaffActionDialogs } from "../components/staff/StaffActionDialogs";
 import { StaffTable } from "../components/staff/StaffTable";
 import { TablePagination } from "../components/TablePagination";
 import { auth } from "../stores/auth";
@@ -41,6 +45,9 @@ export function Staff() {
   const page = signal(1);
   const pageSize = signal(PAGE_SIZE);
   const creating = signal(false);
+  const roleTarget = signal<MerchantStaff | null>(null);
+  const statusTarget = signal<MerchantStaff | null>(null);
+  const passwordTarget = signal<MerchantStaff | null>(null);
 
   const staff = resource(
     () => ({
@@ -79,6 +86,7 @@ export function Staff() {
   const canCreate = () =>
     auth.hasPermission("staff.account.manage") &&
     auth.hasPermission("staff.role.manage");
+  const canManage = () => auth.hasPermission("staff.account.manage");
 
   effect(() => {
     const failure = staff.error();
@@ -239,7 +247,13 @@ export function Staff() {
 
         return (
           <View class="min-h-0 flex-1 gap-3">
-            <StaffTable rows={rows} />
+            <StaffTable
+              rows={rows}
+              canManage={canManage()}
+              onChangeRole={roleTarget.set}
+              onToggleStatus={statusTarget.set}
+              onResetPassword={passwordTarget.set}
+            />
             <TablePagination
               page={page}
               pageCount={pageCount}
@@ -265,6 +279,17 @@ export function Staff() {
           />
         ) : null
       }
+
+      <StaffActionDialogs
+        roleTarget={roleTarget}
+        statusTarget={statusTarget}
+        passwordTarget={passwordTarget}
+        roles={() => roles() ?? []}
+        onCloseRole={() => roleTarget.set(null)}
+        onCloseStatus={() => statusTarget.set(null)}
+        onClosePassword={() => passwordTarget.set(null)}
+        onSaved={() => staff.refetch()}
+      />
     </View>
   );
 }
