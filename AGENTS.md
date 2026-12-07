@@ -97,7 +97,7 @@ border-border   text-primary   text-destructive
 ### 列表和表格
 
 - 列表用来扫读和做决定，不是数据库浏览器。
-- 列表里不要出现 UUID；技术 ID 只放详情。
+- 列表里不要出现 UUID；技术 ID 只在排障时放进折叠的「技术信息」，主界面不展示。
 - 主列放人能认出的信息：名称、账号、店铺、状态、数量、时间。
 - 表头文字 10px，uppercase，tracking 0.16em，muted。
 - 单元格 `px-4`；行底 `border-b border-border`；hover 用 `bg-muted/40`。
