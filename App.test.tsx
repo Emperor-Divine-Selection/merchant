@@ -1094,6 +1094,151 @@ test("lists staff, edits role, toggles status, and resets password", async () =>
   await app.waitFor("text:小李");
 });
 
+test("manages role groups", async () => {
+  let lastCreate: Record<string, unknown> | null = null;
+  let lastUpdate: Record<string, unknown> | null = null;
+  let deleted = false;
+
+  let roles = [
+    {
+      id: "role-owner",
+      code: "owner",
+      name: "店主",
+      is_protected: true,
+      permissions: ["*"],
+      created_at: "2026-12-01T00:00:00Z",
+      updated_at: "2026-12-01T00:00:00Z",
+    },
+    {
+      id: "role-1",
+      code: "clerk",
+      name: "店员",
+      is_protected: false,
+      permissions: ["product.view"],
+      created_at: "2026-12-01T00:00:00Z",
+      updated_at: "2026-12-01T00:00:00Z",
+    },
+  ];
+
+  const app = await open("./App.tsx", {
+    platform: "web",
+    width: 1280,
+    height: 800,
+    network: {
+      "GET */api/merchant/auth/me": {
+        status: 200,
+        body: envelope(0, "ok", { ...merchant, permissions: ["*"] }),
+      },
+      "GET */api/merchant/roles": () => ({
+        status: 200,
+        body: envelope(0, "ok", roles),
+      }),
+      "GET */api/merchant/permissions": {
+        status: 200,
+        body: envelope(0, "ok", [
+          {
+            code: "product.view",
+            label: "查看商品",
+            group_name: "商品",
+            sort_order: 0,
+            assignable: true,
+          },
+          {
+            code: "product.publish",
+            label: "上下架商品",
+            group_name: "商品",
+            sort_order: 1,
+            assignable: true,
+          },
+          {
+            code: "product.price.edit",
+            label: "改价",
+            group_name: "商品",
+            sort_order: 2,
+            assignable: false,
+          },
+        ]),
+      },
+      "POST */api/merchant/roles": (request: StubRequest) => {
+        lastCreate = JSON.parse(request.body ?? "{}") as Record<
+          string,
+          unknown
+        >;
+        const role = {
+          id: "role-new",
+          code: "new",
+          name: lastCreate.name as string,
+          is_protected: false,
+          permissions: lastCreate.permissions as string[],
+          created_at: "2026-12-02T00:00:00Z",
+          updated_at: "2026-12-02T00:00:00Z",
+        };
+        roles = [...roles, role];
+        return { status: 200, body: envelope(0, "ok", role) };
+      },
+      "PATCH */api/merchant/roles/role-1": (request: StubRequest) => {
+        lastUpdate = JSON.parse(request.body ?? "{}") as Record<
+          string,
+          unknown
+        >;
+        roles = roles.map((role) =>
+          role.id === "role-1"
+            ? {
+                ...role,
+                name: (lastUpdate?.name as string) ?? role.name,
+                permissions:
+                  (lastUpdate?.permissions as string[]) ?? role.permissions,
+              }
+            : role,
+        );
+        return {
+          status: 200,
+          body: envelope(0, "ok", roles.find((role) => role.id === "role-1")),
+        };
+      },
+      "DELETE */api/merchant/roles/role-1": () => {
+        deleted = true;
+        roles = roles.filter((role) => role.id !== "role-1");
+        return { status: 200, body: envelope(0, "ok") };
+      },
+    },
+  });
+
+  await app.waitFor("id:sidebar-roles");
+  await app.press("id:sidebar-roles");
+  await app.waitFor("text:店员");
+  expect(app.texts()).toContain("全部权限");
+
+  await app.press("id:role-create");
+  await app.waitFor("id:role-name");
+  await app.type("id:role-name", "运营");
+  await app.press("id:role-permission-product.view");
+  await app.press("id:role-save");
+  await app.waitFor("text:角色组已创建");
+  expect(lastCreate).toMatchObject({
+    name: "运营",
+    permissions: ["product.view"],
+  });
+
+  await app.press("id:role-edit-role-1");
+  await app.waitFor("text:编辑角色组");
+  await app.clear("id:role-name");
+  await app.type("id:role-name", "资深店员");
+  await app.press("id:role-permission-product.publish");
+  await app.press("id:role-save");
+  await app.waitFor("text:角色组已更新");
+  expect(lastUpdate).toMatchObject({
+    name: "资深店员",
+    permissions: ["product.view", "product.publish"],
+  });
+
+  await app.press("id:role-delete-role-1");
+  await app.waitFor("text:删除角色组");
+  await app.press("id:role-delete-confirm");
+  await app.waitFor("text:角色组已删除");
+  expect(deleted).toBe(true);
+});
+
 test("logs in, shows the shop, and logs out", async () => {
   let loggedIn = false;
 

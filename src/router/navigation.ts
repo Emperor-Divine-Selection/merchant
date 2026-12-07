@@ -2,6 +2,7 @@ import {
   BuildingStore,
   LayoutDashboard,
   Package,
+  ShieldLock,
   Users,
 } from "nsh-icon-tabler";
 
@@ -65,6 +66,13 @@ export const NAV_GROUPS: NavGroup[] = [
         route: { name: "staff" },
         icon: Users,
         permission: "staff.view",
+      },
+      {
+        key: "roles",
+        label: "角色组",
+        route: { name: "roles" },
+        icon: ShieldLock,
+        permission: "staff.role.manage",
       },
     ],
   },
