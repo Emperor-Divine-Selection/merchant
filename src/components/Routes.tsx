@@ -10,14 +10,14 @@ export function Routes(props: { nav: NavStackState<Route> }) {
       {(route) => {
         if (route.name === "account") {
           return (
-            <NavPage class="flex-1">
+            <NavPage class="flex-1" animation="none">
               <Account />
             </NavPage>
           );
         }
 
         return (
-          <NavPage class="flex-1">
+          <NavPage class="flex-1" animation="none">
             <Dashboard />
           </NavPage>
         );
