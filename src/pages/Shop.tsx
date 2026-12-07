@@ -7,33 +7,17 @@ import {
   updateMerchantShopDescription,
   uploadMerchantShopLogo,
 } from "../api/merchant-shop";
-import type { MerchantShop } from "../api/types";
-import { EntityAvatar } from "../components/EntityAvatar";
 import { ListError } from "../components/list/ListError";
-import { StatusPill, type StatusTone } from "../components/StatusPill";
+import { ShopHero } from "../components/shop/ShopHero";
 import { auth } from "../stores/auth";
 import { toast } from "../stores/toast";
 import { apiErrorMessage } from "../utils/api-error";
-import { formatDateTime } from "../utils/format";
 
 const MAX_LOGO_BYTES = 5 * 1024 * 1024;
 const MAX_DESCRIPTION_CHARS = 500;
 
 function charCount(value: string): number {
   return Array.from(value).length;
-}
-
-function statusMeta(status: MerchantShop["status"]): {
-  tone: StatusTone;
-  label: string;
-} {
-  if (status === "active") {
-    return { tone: "success", label: "正常" };
-  }
-  if (status === "frozen") {
-    return { tone: "danger", label: "已冻结" };
-  }
-  return { tone: "neutral", label: "未知" };
 }
 
 export function Shop() {
@@ -186,61 +170,15 @@ export function Shop() {
             return null;
           }
 
-          const meta = statusMeta(data.status);
-
           return (
             <View class="gap-5 pb-2">
-              <View class="flex-row items-center justify-between rounded-xl border border-border bg-card px-6 py-5">
-                <View class="flex-row items-center gap-4">
-                  <EntityAvatar
-                    name={data.name}
-                    url={data.logo_url}
-                    class="h-16 w-16"
-                    fallbackClass="text-xl"
-                  />
-
-                  <View class="gap-1">
-                    <View class="flex-row items-center gap-2">
-                      <Text class="text-xl font-semibold text-foreground">
-                        {data.name}
-                      </Text>
-                      <StatusPill tone={meta.tone} label={meta.label} />
-                    </View>
-                    <Text class="font-mono text-xs text-muted-foreground">
-                      SHOP ID · {data.id}
-                    </Text>
-                    <Text class="text-[11px] text-muted-foreground">
-                      创建于 {formatDateTime(data.created_at)} · 更新于{" "}
-                      {formatDateTime(data.updated_at)}
-                    </Text>
-                  </View>
-                </View>
-
-                {() =>
-                  canManageLogo() ? (
-                    <View class="items-end gap-1.5">
-                      <Button
-                        testID="shop-upload-logo"
-                        onPress={chooseLogo}
-                        disabled={logoUploading()}
-                        busy={logoUploading()}
-                        class="rounded-md border border-border bg-background px-3 py-2 hover:bg-muted active:bg-muted disabled:opacity-40"
-                      >
-                        <Text class="text-xs text-foreground">
-                          {logoUploading() ? "上传中…" : "上传 logo"}
-                        </Text>
-                      </Button>
-                      {() =>
-                        logoError() === null ? null : (
-                          <Text class="text-[11px] text-destructive">
-                            {logoError()}
-                          </Text>
-                        )
-                      }
-                    </View>
-                  ) : null
-                }
-              </View>
+              <ShopHero
+                shop={data}
+                canManageLogo={canManageLogo}
+                uploading={logoUploading}
+                error={logoError}
+                onUpload={chooseLogo}
+              />
 
               <View class="gap-4 rounded-xl border border-border bg-card p-5">
                 <View class="gap-0.5">
