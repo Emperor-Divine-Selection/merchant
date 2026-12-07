@@ -249,6 +249,24 @@ export interface MerchantRole {
   updated_at: string;
 }
 
+export interface MerchantPermission {
+  code: string;
+  label: string;
+  group_name: string;
+  sort_order: number;
+  assignable: boolean;
+}
+
+export interface CreateMerchantRoleInput {
+  name: string;
+  permissions: string[];
+}
+
+export interface UpdateMerchantRoleInput {
+  name?: string;
+  permissions?: string[];
+}
+
 export interface CategoryNode {
   id: string;
   name: string;
