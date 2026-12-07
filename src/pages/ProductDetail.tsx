@@ -58,7 +58,10 @@ const ACTION_META: Record<ProductAction, ActionMeta> = {
   },
 };
 
-export function ProductDetail(props: { productId: string }) {
+export function ProductDetail(props: {
+  productId: string;
+  onEditProduct: () => void;
+}) {
   const detail = resource(() => getMerchantProduct(props.productId));
   const pending = signal<ProductAction | null>(null);
   const running = signal(false);
@@ -78,6 +81,9 @@ export function ProductDetail(props: { productId: string }) {
   const canOffShelf = () => auth.hasPermission("product.off_shelf");
   const canArchive = () => auth.hasPermission("product.archive");
   const canRestore = () => auth.hasPermission("product.restore");
+  const canEdit = () =>
+    auth.hasPermission("product.edit") ||
+    auth.hasPermission("product.images.manage");
 
   function ask(action: ProductAction) {
     if (running()) {
@@ -183,10 +189,12 @@ export function ProductDetail(props: { productId: string }) {
             <View class="gap-4 pb-2">
               <ProductDetailHeader
                 detail={data}
+                canEdit={canEdit()}
                 canPublish={canPublish()}
                 canOffShelf={canOffShelf()}
                 canArchive={canArchive()}
                 canRestore={canRestore()}
+                onEdit={props.onEditProduct}
                 onAction={ask}
               />
 

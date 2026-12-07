@@ -3,6 +3,7 @@ import { NavPage, NavStack, type NavStackState } from "nsh/base";
 import { Account } from "../pages/Account";
 import { Dashboard } from "../pages/Dashboard";
 import { ProductDetail } from "../pages/ProductDetail";
+import { ProductEdit } from "../pages/ProductEdit";
 import { Products } from "../pages/Products";
 import { Shop } from "../pages/Shop";
 import type { Route } from "../router/routes";
@@ -42,7 +43,23 @@ export function Routes(props: { nav: NavStackState<Route> }) {
         if (route.name === "product") {
           return (
             <NavPage class="flex-1" animation="none">
-              <ProductDetail productId={route.productId} />
+              <ProductDetail
+                productId={route.productId}
+                onEditProduct={() =>
+                  props.nav.push({
+                    name: "product-edit",
+                    productId: route.productId,
+                  })
+                }
+              />
+            </NavPage>
+          );
+        }
+
+        if (route.name === "product-edit") {
+          return (
+            <NavPage class="flex-1" animation="none">
+              <ProductEdit productId={route.productId} />
             </NavPage>
           );
         }

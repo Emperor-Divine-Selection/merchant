@@ -395,6 +395,141 @@ test("opens product detail and publishes", async () => {
   ).toBe(true);
 });
 
+test("edits product info and images", async () => {
+  const productId = "0193a000-0000-7000-8000-000000000011";
+  let lastPatch: Record<string, unknown> | null = null;
+  let lastImages: { image_key: string; is_cover: boolean }[] | null = null;
+
+  const summary = {
+    id: productId,
+    name: "测试商品",
+    subtitle: "副标题",
+    status: "draft",
+    archived: false,
+    cover_image_url: "",
+    min_price_cents: 1990,
+    max_price_cents: 1990,
+    sku_count: 1,
+    created_at: "2026-12-01T00:00:00Z",
+    updated_at: "2026-12-01T00:00:00Z",
+  };
+
+  let detailData: Record<string, unknown> = {
+    id: productId,
+    shop_id: "0193a000-0000-7000-8000-000000000002",
+    category: { id: "cat-1", name: "手机" },
+    brand: { id: "brand-1", name: "苹果" },
+    name: "测试商品",
+    subtitle: "副标题",
+    description: "商品描述",
+    status: "draft",
+    archived: false,
+    forced_off_shelf: false,
+    forced_off_shelf_reason: "",
+    forced_off_shelf_at: "",
+    forced_off_shelf_by: "",
+    images: [
+      {
+        image_key: "products/a.png",
+        image_url: "url-a",
+        sort_order: 0,
+        is_cover: true,
+      },
+      {
+        image_key: "products/b.png",
+        image_url: "url-b",
+        sort_order: 1,
+        is_cover: false,
+      },
+    ],
+    skus: [],
+    attributes: [],
+    created_at: "2026-12-01T00:00:00Z",
+    updated_at: "2026-12-01T00:00:00Z",
+  };
+
+  const app = await open("./App.tsx", {
+    platform: "web",
+    width: 1280,
+    height: 800,
+    network: {
+      "GET */api/merchant/auth/me": {
+        status: 200,
+        body: envelope(0, "ok", { ...merchant, permissions: ["*"] }),
+      },
+      "GET */api/merchant/products?*": {
+        status: 200,
+        body: envelope(
+          0,
+          "ok",
+          { items: [summary] },
+          { total: 1, page: 1, page_size: 20 },
+        ),
+      },
+      "GET */api/merchant/brands*": {
+        status: 200,
+        body: envelope(0, "ok", []),
+      },
+      [`GET */api/merchant/products/${productId}`]: () => ({
+        status: 200,
+        body: envelope(0, "ok", detailData),
+      }),
+      [`PATCH */api/merchant/products/${productId}`]: (request: StubRequest) => {
+        lastPatch = JSON.parse(request.body ?? "{}") as Record<string, unknown>;
+        detailData = {
+          ...detailData,
+          name: (lastPatch.name as string) ?? detailData.name,
+          subtitle: (lastPatch.subtitle as string) ?? detailData.subtitle,
+          description:
+            (lastPatch.description as string) ?? detailData.description,
+        };
+        return { status: 200, body: envelope(0, "ok", detailData) };
+      },
+      [`PUT */api/merchant/products/${productId}/images`]: (
+        request: StubRequest,
+      ) => {
+        const body = JSON.parse(request.body ?? "{}") as {
+          images?: { image_key: string; is_cover: boolean }[];
+        };
+        lastImages = body.images ?? [];
+        const images = (body.images ?? []).map((image) => ({
+          ...image,
+          image_url: `url-${image.image_key}`,
+        }));
+        detailData = { ...detailData, images };
+        return { status: 200, body: envelope(0, "ok", detailData) };
+      },
+    },
+  });
+
+  await app.waitFor("id:sidebar-products");
+  await app.press("id:sidebar-products");
+  await app.waitFor("text:测试商品");
+  await app.press("text:测试商品");
+  await app.waitFor("id:product-edit");
+  await app.press("id:product-edit");
+
+  await app.waitFor("text:编辑商品");
+  await app.waitUntil(
+    () => app.value("id:product-edit-name") === "测试商品",
+  );
+
+  await app.clear("id:product-edit-name");
+  await app.type("id:product-edit-name", "测试商品改名");
+  await app.press("id:product-edit-save");
+  await app.waitFor("text:商品资料已更新");
+  expect(lastPatch).toMatchObject({ name: "测试商品改名" });
+
+  await app.press("id:product-image-cover-1");
+  await app.press("id:product-images-save");
+  await app.waitFor("text:商品图集已更新");
+
+  expect(lastImages).toEqual([
+    { image_key: "products/a.png", sort_order: 0, is_cover: false },
+    { image_key: "products/b.png", sort_order: 1, is_cover: true },
+  ]);
+});
+
 test("logs in, shows the shop, and logs out", async () => {
   let loggedIn = false;
 

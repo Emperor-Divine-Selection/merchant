@@ -9,10 +9,12 @@ export type ProductAction = "publish" | "off_shelf" | "archive" | "restore";
 
 export function ProductDetailHeader(props: {
   detail: MerchantProductDetail;
+  canEdit: boolean;
   canPublish: boolean;
   canOffShelf: boolean;
   canArchive: boolean;
   canRestore: boolean;
+  onEdit: () => void;
   onAction: (action: ProductAction) => void;
 }) {
   const detail = props.detail;
@@ -39,6 +41,18 @@ export function ProductDetailHeader(props: {
       </View>
 
       <View class="flex-row items-center gap-2">
+        {() =>
+          !detail.archived && props.canEdit ? (
+            <Button
+              testID="product-edit"
+              onPress={props.onEdit}
+              class="rounded-md border border-border bg-background px-3 py-2 hover:bg-muted active:bg-muted"
+            >
+              <Text class="text-xs text-foreground">编辑资料</Text>
+            </Button>
+          ) : null
+        }
+
         {() => {
           if (detail.archived) {
             if (!props.canRestore) {
