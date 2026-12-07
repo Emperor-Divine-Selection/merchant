@@ -11,6 +11,7 @@ import { auth } from "../../stores/auth";
 import { toast } from "../../stores/toast";
 import { apiErrorMessage } from "../../utils/api-error";
 import { ContentDialog } from "../ContentDialog";
+import { DialogHeader } from "../DialogHeader";
 
 export function StaffStatusDialog(props: {
   staff: MerchantStaff;
@@ -68,14 +69,17 @@ export function StaffStatusDialog(props: {
       widthClass="w-[420px]"
       class="gap-4 rounded-2xl border border-border bg-card p-6"
     >
-      <Text class="text-lg text-foreground">
-        {disabling() ? "停用员工" : "启用员工"}
-      </Text>
-      <Text class="text-sm leading-6 text-muted-foreground">
-        {disabling()
-          ? `停用「${props.staff.username}」后，该员工会立即退出登录，不能继续使用员工账号。`
-          : `启用「${props.staff.username}」后，员工可以重新登录。`}
-      </Text>
+      <DialogHeader
+        title={disabling() ? "停用员工" : "启用员工"}
+        description={
+          disabling()
+            ? `停用「${props.staff.username}」后，该员工会立即退出登录，不能继续使用员工账号。`
+            : `启用「${props.staff.username}」后，员工可以重新登录。`
+        }
+        closeTestID="staff-status-close"
+        disabled={saving()}
+        onClose={props.onClose}
+      />
 
       {() =>
         error() === null ? null : (

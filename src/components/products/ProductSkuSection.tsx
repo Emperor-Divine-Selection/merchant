@@ -12,6 +12,7 @@ import { auth } from "../../stores/auth";
 import { toast } from "../../stores/toast";
 import { apiErrorMessage } from "../../utils/api-error";
 import { ContentDialog } from "../ContentDialog";
+import { DialogHeader } from "../DialogHeader";
 import {
   ProductSkuDialog,
   type SkuGroupChoice,
@@ -184,10 +185,13 @@ export function ProductSkuSection(props: {
             widthClass="w-[420px]"
             class="gap-4 rounded-2xl border border-border bg-card p-6"
           >
-            <Text class="text-lg text-foreground">删除 SKU</Text>
-            <Text class="text-sm leading-6 text-muted-foreground">
-              确定删除这个规格组合吗？删除后不能恢复。
-            </Text>
+            <DialogHeader
+              title="删除 SKU"
+              description="确定删除这个规格组合吗？删除后不能恢复。"
+              closeTestID="product-sku-delete-close"
+              disabled={deleteSaving()}
+              onClose={() => deleting.set(null)}
+            />
 
             {() =>
               deleteError() === null ? null : (

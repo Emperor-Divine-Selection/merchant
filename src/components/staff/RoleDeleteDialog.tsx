@@ -8,6 +8,7 @@ import { auth } from "../../stores/auth";
 import { toast } from "../../stores/toast";
 import { apiErrorMessage } from "../../utils/api-error";
 import { ContentDialog } from "../ContentDialog";
+import { DialogHeader } from "../DialogHeader";
 
 export function RoleDeleteDialog(props: {
   role: MerchantRole;
@@ -58,10 +59,13 @@ export function RoleDeleteDialog(props: {
       widthClass="w-[420px]"
       class="gap-4 rounded-2xl border border-border bg-card p-6"
     >
-      <Text class="text-lg text-foreground">删除角色组</Text>
-      <Text class="text-sm leading-6 text-muted-foreground">
-        确定删除「{props.role.name}」吗？组内还有员工时不能删除。
-      </Text>
+      <DialogHeader
+        title="删除角色组"
+        description={`确定删除「${props.role.name}」吗？组内还有员工时不能删除。`}
+        closeTestID="role-delete-close"
+        disabled={saving()}
+        onClose={props.onClose}
+      />
 
       {() =>
         error() === null ? null : (

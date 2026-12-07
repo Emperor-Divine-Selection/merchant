@@ -10,6 +10,7 @@ import {
   restoreMerchantProduct,
 } from "../api/merchant-products";
 import { ContentDialog } from "../components/ContentDialog";
+import { DialogHeader } from "../components/DialogHeader";
 import { ListError } from "../components/list/ListError";
 import { ProductDetailBody } from "../components/products/ProductDetailBody";
 import {
@@ -244,10 +245,13 @@ export function ProductDetail(props: {
             widthClass="w-[420px]"
             class="gap-4 rounded-2xl border border-border bg-card p-6"
           >
-            <Text class="text-lg text-foreground">{meta.title}</Text>
-            <Text class="text-sm leading-6 text-muted-foreground">
-              {meta.description}
-            </Text>
+            <DialogHeader
+              title={meta.title}
+              description={meta.description}
+              closeTestID="product-action-close"
+              disabled={running()}
+              onClose={close}
+            />
 
             {() =>
               actionError() === null ? null : (

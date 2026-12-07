@@ -8,6 +8,7 @@ import { auth } from "../../stores/auth";
 import { toast } from "../../stores/toast";
 import { apiErrorMessage } from "../../utils/api-error";
 import { ContentDialog } from "../ContentDialog";
+import { DialogHeader } from "../DialogHeader";
 import { FormField } from "../forms/FormBits";
 
 function charCount(value: string): number {
@@ -97,12 +98,13 @@ export function CreateStaffDialog(props: {
       widthClass="w-[520px]"
       class="gap-4 rounded-2xl border border-border bg-card p-6"
     >
-      <View class="gap-1">
-        <Text class="text-lg text-foreground">新建员工</Text>
-        <Text class="text-xs leading-5 text-muted-foreground">
-          直接创建账号并设置初始密码；员工首次登录需要修改密码。
-        </Text>
-      </View>
+      <DialogHeader
+        title="新建员工"
+        description="直接创建账号并设置初始密码；员工首次登录需要修改密码。"
+        closeTestID="staff-create-close"
+        disabled={saving()}
+        onClose={props.onClose}
+      />
 
       <View class="gap-4">
         <FormField label="用户名">

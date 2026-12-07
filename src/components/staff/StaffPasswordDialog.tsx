@@ -8,6 +8,7 @@ import { auth } from "../../stores/auth";
 import { toast } from "../../stores/toast";
 import { apiErrorMessage } from "../../utils/api-error";
 import { ContentDialog } from "../ContentDialog";
+import { DialogHeader } from "../DialogHeader";
 import { FormField } from "../forms/FormBits";
 
 function charCount(value: string): number {
@@ -73,15 +74,16 @@ export function StaffPasswordDialog(props: {
       }}
       closeOnEscape={!saving()}
       closeOnBackdropPress={!saving()}
-      widthClass="w-[460px]"
+      widthClass="w-[520px]"
       class="gap-4 rounded-2xl border border-border bg-card p-6"
     >
-      <View class="gap-1">
-        <Text class="text-lg text-foreground">重置员工密码</Text>
-        <Text class="text-xs leading-5 text-muted-foreground">
-          员工：{props.staff.username}。重置后旧会话失效，下次登录需要修改密码。
-        </Text>
-      </View>
+      <DialogHeader
+        title="重置员工密码"
+        description={`员工：${props.staff.username}。重置后旧会话失效，下次登录需要修改密码。`}
+        closeTestID="staff-password-close"
+        disabled={saving()}
+        onClose={props.onClose}
+      />
 
       <View class="gap-4">
         <FormField label="新密码" hint="8–128 个字符">

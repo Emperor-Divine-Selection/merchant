@@ -8,6 +8,7 @@ import { auth } from "../../stores/auth";
 import { toast } from "../../stores/toast";
 import { apiErrorMessage } from "../../utils/api-error";
 import { ContentDialog } from "../ContentDialog";
+import { DialogHeader } from "../DialogHeader";
 
 export function StaffRoleDialog(props: {
   staff: MerchantStaff;
@@ -64,12 +65,13 @@ export function StaffRoleDialog(props: {
       widthClass="w-[520px]"
       class="gap-4 rounded-2xl border border-border bg-card p-6"
     >
-      <View class="gap-1">
-        <Text class="text-lg text-foreground">更换角色组</Text>
-        <Text class="text-xs leading-5 text-muted-foreground">
-          员工：{props.staff.username}。换组后权限立即重新计算。
-        </Text>
-      </View>
+      <DialogHeader
+        title="更换角色组"
+        description={`员工：${props.staff.username}。换组后权限立即重新计算。`}
+        closeTestID="staff-role-close"
+        disabled={saving()}
+        onClose={props.onClose}
+      />
 
       {() => {
         const roles = options();

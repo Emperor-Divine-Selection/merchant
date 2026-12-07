@@ -1,4 +1,4 @@
-import { signal, Text, View } from "nsh";
+import { Scroll, signal, Text, View } from "nsh";
 import { Button, Input } from "nsh/base";
 
 import { ApiError } from "../../api/client";
@@ -11,6 +11,7 @@ import { auth } from "../../stores/auth";
 import { toast } from "../../stores/toast";
 import { apiErrorMessage } from "../../utils/api-error";
 import { ContentDialog } from "../ContentDialog";
+import { DialogHeader } from "../DialogHeader";
 import { FormField } from "../forms/FormBits";
 
 function charCount(value: string): number {
@@ -111,17 +112,16 @@ export function RoleDialog(props: {
       }}
       closeOnEscape={!saving()}
       closeOnBackdropPress={!saving()}
-      widthClass="w-[620px]"
+      widthClass="w-[520px]"
       class="gap-4 rounded-2xl border border-border bg-card p-6"
     >
-      <View class="gap-1">
-        <Text class="text-lg text-foreground">
-          {editing ? "编辑角色组" : "新建角色组"}
-        </Text>
-        <Text class="text-xs leading-5 text-muted-foreground">
-          勾选该组拥有的商户端权限；员工换组后权限立即生效。
-        </Text>
-      </View>
+      <DialogHeader
+        title={editing ? "编辑角色组" : "新建角色组"}
+        description="勾选该组拥有的商户端权限；员工换组后权限立即生效。"
+        closeTestID="role-dialog-close"
+        disabled={saving()}
+        onClose={props.onClose}
+      />
 
       <FormField label="角色组名称" hint="2–32 个字符">
         <Input
@@ -134,58 +134,60 @@ export function RoleDialog(props: {
         />
       </FormField>
 
-      <View class="gap-4">
-        <Each of={grouped()} key={(group) => group.groupName}>
-          {(group) => (
-            <View class="gap-2">
-              <Text class="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                {group().groupName}
-              </Text>
-              <View class="flex-row flex-wrap gap-2">
-                {() => {
-                  const rows = group().items.map((permission) => ({
-                    permission,
-                    checked: selected().includes(permission.code),
-                  }));
+      <Scroll class="max-h-[360px] pr-1">
+        <View class="gap-4">
+          <Each of={grouped()} key={(group) => group.groupName}>
+            {(group) => (
+              <View class="gap-2">
+                <Text class="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                  {group().groupName}
+                </Text>
+                <View class="flex-row flex-wrap gap-2">
+                  {() => {
+                    const rows = group().items.map((permission) => ({
+                      permission,
+                      checked: selected().includes(permission.code),
+                    }));
 
-                  return (
-                    <View class="flex-row flex-wrap gap-2">
-                      <Each
-                        of={rows}
-                        key={(row) => `${row.permission.code}:${row.checked}`}
-                      >
-                        {(row) => (
-                          <View
-                            role="button"
-                            testID={`role-permission-${row().permission.code}`}
-                            accessibilityLabel={`权限：${row().permission.label}`}
-                            onPress={() => toggle(row().permission.code)}
-                            class={
-                              row().checked
-                                ? "rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1.5"
-                                : "rounded-md border border-border px-2.5 py-1.5 hover:bg-muted active:bg-muted"
-                            }
-                          >
-                            <Text
+                    return (
+                      <View class="flex-row flex-wrap gap-2">
+                        <Each
+                          of={rows}
+                          key={(row) => `${row.permission.code}:${row.checked}`}
+                        >
+                          {(row) => (
+                            <View
+                              role="button"
+                              testID={`role-permission-${row().permission.code}`}
+                              accessibilityLabel={`权限：${row().permission.label}`}
+                              onPress={() => toggle(row().permission.code)}
                               class={
                                 row().checked
-                                  ? "text-xs text-primary"
-                                  : "text-xs text-muted-foreground"
+                                  ? "rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1.5"
+                                  : "rounded-md border border-border px-2.5 py-1.5 hover:bg-muted active:bg-muted"
                               }
                             >
-                              {row().permission.label}
-                            </Text>
-                          </View>
-                        )}
-                      </Each>
-                    </View>
-                  );
-                }}
+                              <Text
+                                class={
+                                  row().checked
+                                    ? "text-xs text-primary"
+                                    : "text-xs text-muted-foreground"
+                                }
+                              >
+                                {row().permission.label}
+                              </Text>
+                            </View>
+                          )}
+                        </Each>
+                      </View>
+                    );
+                  }}
+                </View>
               </View>
-            </View>
-          )}
-        </Each>
-      </View>
+            )}
+          </Each>
+        </View>
+      </Scroll>
 
       {() =>
         error() === null ? null : (

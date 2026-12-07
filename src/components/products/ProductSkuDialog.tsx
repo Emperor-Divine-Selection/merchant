@@ -1,4 +1,4 @@
-import { signal } from "nsh";
+import { signal, View } from "nsh";
 
 import { ApiError } from "../../api/client";
 import {
@@ -14,6 +14,7 @@ import { auth } from "../../stores/auth";
 import { toast } from "../../stores/toast";
 import { apiErrorMessage } from "../../utils/api-error";
 import { ContentDialog } from "../ContentDialog";
+import { DialogCloseButton } from "../DialogCloseButton";
 import {
   ProductSkuForm,
   type SkuSubmitPayload,
@@ -116,18 +117,26 @@ export function ProductSkuDialog(props: {
       widthClass="w-[520px]"
       class="gap-4 rounded-2xl border border-border bg-card p-6"
     >
-      <ProductSkuForm
-        mode={props.mode}
-        sku={props.sku}
-        groups={props.groups}
-        existingSkus={props.detail.skus}
-        canManageSku={props.canManageSku}
-        canEditPrice={props.canEditPrice}
-        saving={saving()}
-        error={error()}
-        onCancel={props.onClose}
-        onSubmit={submit}
-      />
+      <View class="relative">
+        <DialogCloseButton
+          testID="product-sku-close"
+          disabled={saving()}
+          class="absolute right-0 top-0 z-10"
+          onPress={props.onClose}
+        />
+        <ProductSkuForm
+          mode={props.mode}
+          sku={props.sku}
+          groups={props.groups}
+          existingSkus={props.detail.skus}
+          canManageSku={props.canManageSku}
+          canEditPrice={props.canEditPrice}
+          saving={saving()}
+          error={error()}
+          onCancel={props.onClose}
+          onSubmit={submit}
+        />
+      </View>
     </ContentDialog>
   );
 }
