@@ -573,6 +573,7 @@ import { Moon } from "nsh-icon-tabler";
 11. **nsh dev server 没有 SPA fallback**：直接访问 `/setup`、`/login` 是 404；必须靠 Caddy 的 `rewrite @public /`（query 会保留）。
 12. **nsh-icon 版本**：NSH 0.7.2 用 `nsh-icon@=0.2.2` / `nsh-icon-tabler@=0.2.2`；0.2.3 依赖 nsh-core 0.8，会撞两个 nsh-core。`nsh test --target web` 前先 `rustup target add wasm32-unknown-unknown`。
 13. **装了带 Rust 的依赖（如 nsh-icon）要重启 `nsh run`**：热更新只重建 `App.tsx`，不会重建 web runtime，页面上图标会缺失；重启后日志应出现 `built the web runtime of ...`。
+14. **Select 自定义 trigger 不随 `value` 自动刷新**：在 `Each` 行里用「ID + 当前值」作为 `select` 行的 key，强制重建该行；`text/number` 行不要带值 key，否则每输入一个字符就会重建、失焦。
 
 ## 10. 下一步
 
