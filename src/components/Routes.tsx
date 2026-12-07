@@ -110,7 +110,9 @@ export function Routes(props: { nav: NavStackState<Route> }) {
 
         return (
           <NavPage class="flex-1" animation="none">
-            <Dashboard />
+            <Dashboard
+              onNavigate={(route) => props.nav.setRoutes([route])}
+            />
           </NavPage>
         );
       }}

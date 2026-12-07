@@ -4,34 +4,19 @@ import { Button, Input } from "nsh/base";
 import { ApiError } from "../api/client";
 import { listMerchantProducts } from "../api/merchant-products";
 import type { ProductStatusFilter } from "../api/types";
-import { FilterTabs, type FilterTab } from "../components/list/FilterTabs";
+import { FilterTabs } from "../components/list/FilterTabs";
 import { ListEmpty } from "../components/list/ListEmpty";
 import { ListError } from "../components/list/ListError";
+import { TableSkeleton } from "../components/list/TableSkeleton";
 import {
-  TableSkeleton,
-  type SkeletonColumn,
-} from "../components/list/TableSkeleton";
+  PRODUCT_PAGE_SIZE,
+  PRODUCT_SKELETON_COLUMNS,
+  PRODUCT_STATUS_TABS,
+} from "../components/products/productListMeta";
 import { ProductTable } from "../components/products/ProductTable";
 import { TablePagination } from "../components/TablePagination";
 import { auth } from "../stores/auth";
 import { apiErrorMessage } from "../utils/api-error";
-
-const PAGE_SIZE = 20;
-
-const STATUS_TABS: FilterTab<ProductStatusFilter>[] = [
-  { value: "", label: "全部" },
-  { value: "draft", label: "草稿" },
-  { value: "on_sale", label: "在售" },
-  { value: "off_shelf", label: "已下架" },
-];
-
-const SKELETON_COLUMNS: SkeletonColumn[] = [
-  { label: "商品", widthClass: "min-w-0 flex-1", lines: 2 },
-  { label: "状态", widthClass: "w-[100px]", kind: "badge" },
-  { label: "价格", widthClass: "w-[120px]" },
-  { label: "SKU", widthClass: "w-[60px]" },
-  { label: "更新时间", widthClass: "w-[140px]" },
-];
 
 export function Products(props: {
   onOpen: (productId: string) => void;
@@ -42,7 +27,7 @@ export function Products(props: {
   const keywordDraft = signal("");
   const keyword = signal("");
   const page = signal(1);
-  const pageSize = signal(PAGE_SIZE);
+  const pageSize = signal(PRODUCT_PAGE_SIZE);
 
   const products = resource(
     () => ({
@@ -209,7 +194,7 @@ export function Products(props: {
 
       <View class="flex-row items-center justify-between gap-3">
         <FilterTabs
-          tabs={() => STATUS_TABS}
+          tabs={() => PRODUCT_STATUS_TABS}
           value={() => status()}
           onChange={selectStatus}
           testIDPrefix="product-tab"
@@ -238,7 +223,7 @@ export function Products(props: {
 
       {() => {
         if (initialLoading()) {
-          return <TableSkeleton columns={SKELETON_COLUMNS} />;
+          return <TableSkeleton columns={PRODUCT_SKELETON_COLUMNS} />;
         }
 
         const failure = products.error();
@@ -259,7 +244,24 @@ export function Products(props: {
             <ListEmpty
               title={emptyTitle()}
               description={emptyDescription()}
-            />
+            >
+              {() =>
+                keyword() === "" &&
+                !archived() &&
+                auth.hasPermission("product.create") &&
+                auth.hasPermission("product.price.edit") ? (
+                  <Button
+                    testID="product-empty-create"
+                    onPress={props.onCreate}
+                    class="rounded-md bg-primary px-3 py-2 hover:bg-primary/90 active:bg-primary/90"
+                  >
+                    <Text class="text-xs font-semibold text-primary-foreground">
+                      新建商品
+                    </Text>
+                  </Button>
+                ) : null
+              }
+            </ListEmpty>
           );
         }
 

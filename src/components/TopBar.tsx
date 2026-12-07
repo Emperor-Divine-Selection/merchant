@@ -1,5 +1,5 @@
 import { Text, View } from "nsh";
-import { Button } from "nsh/base";
+import { Button, Tooltip } from "nsh/base";
 import { Icon } from "nsh-icon";
 import { ChevronLeft, Moon, Sun } from "nsh-icon-tabler";
 
@@ -10,6 +10,11 @@ function BackButton(props: { onPress: () => void }) {
     <Button
       onPress={props.onPress}
       accessibilityLabel="返回"
+      tooltip={
+        <Tooltip class="rounded-md border border-border bg-popover px-2 py-1 text-[11px] text-muted-foreground shadow-lg">
+          返回
+        </Tooltip>
+      }
       class="h-8 w-8 items-center justify-center rounded-md border border-transparent hover:border-border hover:bg-muted active:bg-muted"
     >
       <Icon icon={ChevronLeft} size={16} class="text-muted-foreground" />
@@ -26,6 +31,11 @@ function ThemeButton() {
       testID="theme-toggle"
       onPress={() => theme.toggle()}
       accessibilityLabel={label()}
+      tooltip={
+        <Tooltip class="rounded-md border border-border bg-popover px-2 py-1 text-[11px] text-muted-foreground shadow-lg">
+          {label()}
+        </Tooltip>
+      }
       class="h-8 w-8 items-center justify-center rounded-md border border-transparent hover:border-border hover:bg-muted active:bg-muted"
     >
       <Icon

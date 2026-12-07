@@ -22,6 +22,11 @@ export function Sidebar(props: {
   onOpenAccount: () => void;
   onSignOut: () => void;
 }) {
+  function secondaryLabel(user: MerchantMe): string {
+    const name = displayName(user);
+    const role = roleLabel(user);
+    return name === role ? `@${user.username}` : role;
+  }
   function isActive(item: NavItem): boolean {
     return props.active === item.route.name;
   }
@@ -117,10 +122,10 @@ export function Sidebar(props: {
               <View
                 role="button"
                 testID="sidebar-account"
-                accessibilityLabel="账号资料"
+                accessibilityLabel="个人中心"
                 tooltip={
                   <Tooltip class="rounded-md border border-border bg-popover px-2 py-1 text-[11px] text-muted-foreground shadow-lg">
-                    账号资料
+                    个人中心
                   </Tooltip>
                 }
                 onPress={props.onOpenAccount}
@@ -138,7 +143,9 @@ export function Sidebar(props: {
                     {displayName(user)}
                   </Text>
                   <Text class="truncate text-[10px] text-muted-foreground">
-                    {props.signingOut ? "正在退出…" : roleLabel(user)}
+                    {props.signingOut
+                      ? "正在退出…"
+                      : secondaryLabel(user)}
                   </Text>
                 </View>
               </View>

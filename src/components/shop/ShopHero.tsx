@@ -66,6 +66,9 @@ export function ShopHero(props: {
                 {props.uploading() ? "上传中…" : "上传 logo"}
               </Text>
             </Button>
+            <Text class="text-[10px] text-muted-foreground">
+              PNG / JPG · ≤5 MB · 建议 512×512
+            </Text>
             {() =>
               props.error() === null ? null : (
                 <Text class="text-[11px] text-destructive">

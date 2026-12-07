@@ -1,5 +1,5 @@
 import { Text, View } from "nsh";
-import { DataTable, type DataTableColumn } from "nsh/base";
+import { Button, DataTable, type DataTableColumn } from "nsh/base";
 
 import type { MerchantProduct } from "../../api/types";
 import { formatDateTime, formatPriceRange } from "../../utils/format";
@@ -8,11 +8,12 @@ import { StatusPill } from "../StatusPill";
 import { ProductStatusBadge } from "./ProductStatusBadge";
 
 const COLUMNS: DataTableColumn[] = [
-  { key: "name", title: "商品", width: 360, grow: 1 },
+  { key: "name", title: "商品", width: 340, grow: 1 },
   { key: "status", title: "状态", width: 140 },
-  { key: "price", title: "价格", width: 160 },
-  { key: "sku_count", title: "SKU", width: 80 },
-  { key: "updated_at", title: "更新时间", width: 180 },
+  { key: "price", title: "价格", width: 180 },
+  { key: "sku_count", title: "SKU", width: 70 },
+  { key: "updated_at", title: "更新时间", width: 170 },
+  { key: "actions", title: "操作", width: 80 },
 ];
 
 export function ProductTable(props: {
@@ -119,6 +120,18 @@ export function ProductTable(props: {
               <Text class="text-xs text-muted-foreground">
                 {formatDateTime(product.updated_at)}
               </Text>
+            );
+          }
+
+          if (cell.key === "actions") {
+            return (
+              <Button
+                testID={`product-view-${product.id}`}
+                onPress={() => props.onOpen(product)}
+                class="rounded border border-border px-1.5 py-1 hover:bg-muted active:bg-muted"
+              >
+                <Text class="text-[10px] text-muted-foreground">查看</Text>
+              </Button>
             );
           }
 

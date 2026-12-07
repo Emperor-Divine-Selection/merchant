@@ -8,42 +8,28 @@ import type {
   MerchantStaff,
   StaffStatusFilter,
 } from "../api/types";
-import { FilterTabs, type FilterTab } from "../components/list/FilterTabs";
+import { FilterTabs } from "../components/list/FilterTabs";
 import { ListEmpty } from "../components/list/ListEmpty";
 import { ListError } from "../components/list/ListError";
-import {
-  TableSkeleton,
-  type SkeletonColumn,
-} from "../components/list/TableSkeleton";
+import { TableSkeleton } from "../components/list/TableSkeleton";
 import { CreateStaffDialog } from "../components/staff/CreateStaffDialog";
 import { StaffActionDialogs } from "../components/staff/StaffActionDialogs";
+import {
+  STAFF_PAGE_SIZE,
+  STAFF_SKELETON_COLUMNS,
+  STAFF_STATUS_TABS,
+} from "../components/staff/staffListMeta";
 import { StaffTable } from "../components/staff/StaffTable";
 import { TablePagination } from "../components/TablePagination";
 import { auth } from "../stores/auth";
 import { apiErrorMessage } from "../utils/api-error";
-
-const PAGE_SIZE = 20;
-
-const STATUS_TABS: FilterTab<StaffStatusFilter>[] = [
-  { value: "", label: "全部" },
-  { value: "active", label: "正常" },
-  { value: "pending", label: "待激活" },
-  { value: "disabled", label: "已停用" },
-];
-
-const SKELETON_COLUMNS: SkeletonColumn[] = [
-  { label: "员工", widthClass: "min-w-0 flex-1", lines: 2 },
-  { label: "角色组", widthClass: "w-[140px]", lines: 2 },
-  { label: "状态", widthClass: "w-[120px]", kind: "badge" },
-  { label: "创建时间", widthClass: "w-[140px]" },
-];
 
 export function Staff() {
   const status = signal<StaffStatusFilter>("");
   const keywordDraft = signal("");
   const keyword = signal("");
   const page = signal(1);
-  const pageSize = signal(PAGE_SIZE);
+  const pageSize = signal(STAFF_PAGE_SIZE);
   const creating = signal(false);
   const roleTarget = signal<MerchantStaff | null>(null);
   const statusTarget = signal<MerchantStaff | null>(null);
@@ -187,7 +173,7 @@ export function Staff() {
 
       <View class="flex-row items-center justify-between gap-3">
         <FilterTabs
-          tabs={() => STATUS_TABS}
+          tabs={() => STAFF_STATUS_TABS}
           value={() => status()}
           onChange={selectStatus}
           testIDPrefix="staff-tab"
@@ -216,7 +202,7 @@ export function Staff() {
 
       {() => {
         if (initialLoading()) {
-          return <TableSkeleton columns={SKELETON_COLUMNS} />;
+          return <TableSkeleton columns={STAFF_SKELETON_COLUMNS} />;
         }
 
         const failure = staff.error();
@@ -241,7 +227,21 @@ export function Staff() {
                   ? "创建员工账号后，他们会显示在这里"
                   : "换一个关键词，或清空搜索条件后再试"
               }
-            />
+            >
+              {() =>
+                keyword() === "" && canCreate() ? (
+                  <Button
+                    testID="staff-empty-create"
+                    onPress={() => creating.set(true)}
+                    class="rounded-md bg-primary px-3 py-2 hover:bg-primary/90 active:bg-primary/90"
+                  >
+                    <Text class="text-xs font-semibold text-primary-foreground">
+                      新建员工
+                    </Text>
+                  </Button>
+                ) : null
+              }
+            </ListEmpty>
           );
         }
 

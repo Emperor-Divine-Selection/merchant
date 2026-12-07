@@ -79,12 +79,7 @@ export function StaffTable(props: {
 
           if (cell.key === "role") {
             return (
-              <View class="gap-0.5">
-                <Text class="text-sm text-foreground">{staff.role_name}</Text>
-                <Text class="font-mono text-[10px] text-muted-foreground">
-                  {staff.role_code}
-                </Text>
-              </View>
+              <Text class="text-sm text-foreground">{staff.role_name}</Text>
             );
           }
 

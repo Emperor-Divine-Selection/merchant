@@ -178,9 +178,14 @@ export function Login() {
           </Text>
         </Button>
 
-        <Text class="text-center text-[11px] tracking-[0.15em] text-muted-foreground">
-          仅限已审核通过的商户
-        </Text>
+        <View class="items-center gap-1">
+          <Text class="text-[11px] tracking-[0.15em] text-muted-foreground">
+            仅限已审核通过的商户
+          </Text>
+          <Text class="text-[10px] text-muted-foreground">
+            忘记密码请联系运营
+          </Text>
+        </View>
       </View>
     </View>
   );
