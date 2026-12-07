@@ -1,7 +1,6 @@
 import { Text, View } from "nsh";
 import { Button, DataTable, type DataTableColumn } from "nsh/base";
-
-import type { MerchantPermission, MerchantRole } from "../../api/types";
+import type { MerchantRole } from "../../api/types";
 import { formatDateTime } from "../../utils/format";
 import { StatusPill } from "../StatusPill";
 
@@ -15,18 +14,10 @@ const COLUMNS: DataTableColumn[] = [
 
 export function RoleTable(props: {
   rows: MerchantRole[];
-  permissions: () => MerchantPermission[];
   canManage: boolean;
   onEdit: (role: MerchantRole) => void;
   onDelete: (role: MerchantRole) => void;
 }) {
-  function labelOf(code: string): string {
-    return (
-      props.permissions().find((permission) => permission.code === code)
-        ?.label ?? code
-    );
-  }
-
   return (
     <View class="min-h-0 flex-1">
       <DataTable
@@ -63,34 +54,27 @@ export function RoleTable(props: {
 
           if (cell.key === "name") {
             return (
-              <View class="gap-0.5">
-                <Text class="text-sm text-foreground">{role.name}</Text>
-                <Text class="font-mono text-[10px] text-muted-foreground">
-                  {role.code}
-                </Text>
-              </View>
+              <Text class="text-sm text-foreground">{role.name}</Text>
             );
           }
 
           if (cell.key === "permissions") {
             if (role.is_protected || role.permissions.includes("*")) {
-              return <StatusPill tone="neutral" label="全部权限" />;
+              return (
+                <View class="flex-row">
+                  <StatusPill tone="neutral" label="全部权限" />
+                </View>
+              );
             }
             if (role.permissions.length === 0) {
-              return <Text class="text-xs text-muted-foreground">—</Text>;
+              return (
+                <Text class="text-xs text-muted-foreground">未分配</Text>
+              );
             }
             return (
-              <View class="flex-row flex-wrap gap-1">
-                <Each of={role.permissions} key={(code) => code}>
-                  {(code) => (
-                    <View class="rounded border border-border bg-background px-1.5 py-0.5">
-                      <Text class="text-[10px] text-muted-foreground">
-                        {labelOf(code())}
-                      </Text>
-                    </View>
-                  )}
-                </Each>
-              </View>
+              <Text class="text-xs text-muted-foreground">
+                {role.permissions.length} 项权限
+              </Text>
             );
           }
 

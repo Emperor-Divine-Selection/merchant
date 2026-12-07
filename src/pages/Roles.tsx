@@ -122,7 +122,6 @@ export function Roles() {
         return (
           <RoleTable
             rows={items()}
-            permissions={() => permissions() ?? []}
             canManage={canManage()}
             onEdit={(role) => dialog.set(role)}
             onDelete={deleting.set}
