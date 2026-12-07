@@ -5,6 +5,7 @@ import { listMerchantBrands } from "../api/merchant-catalog";
 import { getMerchantProduct } from "../api/merchant-products";
 import { ListError } from "../components/list/ListError";
 import { ProductBaseSection } from "../components/products/ProductBaseSection";
+import { ProductAttributesSection } from "../components/products/ProductAttributesSection";
 import { ProductImagesSection } from "../components/products/ProductImagesSection";
 import { auth } from "../stores/auth";
 import { apiErrorMessage } from "../utils/api-error";
@@ -27,6 +28,9 @@ export function ProductEdit(props: { productId: string }) {
     auth.hasPermission("product.edit") && !(detail()?.archived ?? false);
   const canManageImages = () =>
     auth.hasPermission("product.images.manage") &&
+    !(detail()?.archived ?? false);
+  const canManageAttributes = () =>
+    auth.hasPermission("product.attributes.manage") &&
     !(detail()?.archived ?? false);
 
   return (
@@ -88,6 +92,13 @@ export function ProductEdit(props: { productId: string }) {
                 detail={data}
                 brands={() => brands() ?? []}
                 canEdit={canEdit()}
+                onSaved={(updated) => detail.mutate(updated)}
+                onRefresh={() => detail.refetch()}
+              />
+
+              <ProductAttributesSection
+                detail={data}
+                canManage={canManageAttributes()}
                 onSaved={(updated) => detail.mutate(updated)}
                 onRefresh={() => detail.refetch()}
               />

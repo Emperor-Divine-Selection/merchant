@@ -399,6 +399,7 @@ test("edits product info and images", async () => {
   const productId = "0193a000-0000-7000-8000-000000000011";
   let lastPatch: Record<string, unknown> | null = null;
   let lastImages: { image_key: string; is_cover: boolean }[] | null = null;
+  let lastAttributes: Record<string, unknown>[] | null = null;
 
   const summary = {
     id: productId,
@@ -443,7 +444,14 @@ test("edits product info and images", async () => {
       },
     ],
     skus: [],
-    attributes: [],
+    attributes: [
+      {
+        attribute_id: "attr-1",
+        name: "屏幕",
+        input_type: "text",
+        value: "6.1 英寸",
+      },
+    ],
     created_at: "2026-12-01T00:00:00Z",
     updated_at: "2026-12-01T00:00:00Z",
   };
@@ -469,6 +477,19 @@ test("edits product info and images", async () => {
       "GET */api/merchant/brands*": {
         status: 200,
         body: envelope(0, "ok", []),
+      },
+      "GET */api/merchant/categories/cat-1/attributes": {
+        status: 200,
+        body: envelope(0, "ok", [
+          {
+            id: "attr-1",
+            name: "屏幕",
+            input_type: "text",
+            is_required: true,
+            sort_order: 0,
+            options: [],
+          },
+        ]),
       },
       [`GET */api/merchant/products/${productId}`]: () => ({
         status: 200,
@@ -499,6 +520,24 @@ test("edits product info and images", async () => {
         detailData = { ...detailData, images };
         return { status: 200, body: envelope(0, "ok", detailData) };
       },
+      [`PATCH */api/merchant/products/${productId}/attributes`]: (
+        request: StubRequest,
+      ) => {
+        const body = JSON.parse(request.body ?? "{}") as {
+          attributes?: Record<string, unknown>[];
+        };
+        lastAttributes = body.attributes ?? [];
+        detailData = {
+          ...detailData,
+          attributes: (body.attributes ?? []).map((attribute) => ({
+            attribute_id: attribute.attribute_id as string,
+            name: "屏幕",
+            input_type: "text",
+            value: (attribute.value_text as string) ?? "",
+          })),
+        };
+        return { status: 200, body: envelope(0, "ok", detailData) };
+      },
     },
   });
 
@@ -519,6 +558,16 @@ test("edits product info and images", async () => {
   await app.press("id:product-edit-save");
   await app.waitFor("text:商品资料已更新");
   expect(lastPatch).toMatchObject({ name: "测试商品改名" });
+
+  await app.waitFor("text:屏幕 *");
+  expect(app.value("id:product-attribute-attr-1")).toBe("6.1 英寸");
+  await app.clear("id:product-attribute-attr-1");
+  await app.type("id:product-attribute-attr-1", "6.7 英寸");
+  await app.press("id:product-attributes-save");
+  await app.waitFor("text:商品参数已更新");
+  expect(lastAttributes).toEqual([
+    { attribute_id: "attr-1", value_text: "6.7 英寸" },
+  ]);
 
   await app.press("id:product-image-cover-1");
   await app.press("id:product-images-save");
