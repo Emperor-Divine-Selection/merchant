@@ -579,6 +579,157 @@ test("edits product info and images", async () => {
   ]);
 });
 
+test("edits a SKU price", async () => {
+  const productId = "0193a000-0000-7000-8000-000000000012";
+  const skuId = "sku-1";
+  let lastPrice: Record<string, unknown> | null = null;
+
+  const summary = {
+    id: productId,
+    name: "测试商品",
+    subtitle: "副标题",
+    status: "draft",
+    archived: false,
+    cover_image_url: "",
+    min_price_cents: 1990,
+    max_price_cents: 1990,
+    sku_count: 1,
+    created_at: "2026-12-01T00:00:00Z",
+    updated_at: "2026-12-01T00:00:00Z",
+  };
+
+  let detailData: Record<string, unknown> = {
+    id: productId,
+    shop_id: "0193a000-0000-7000-8000-000000000002",
+    category: { id: "cat-1", name: "手机" },
+    brand: null,
+    name: "测试商品",
+    subtitle: "副标题",
+    description: "",
+    status: "draft",
+    archived: false,
+    forced_off_shelf: false,
+    forced_off_shelf_reason: "",
+    forced_off_shelf_at: "",
+    forced_off_shelf_by: "",
+    images: [],
+    skus: [
+      {
+        id: skuId,
+        sku_code: "BLACK",
+        spec_values: [
+          {
+            group_id: "group-1",
+            group_name: "颜色",
+            value_id: "value-1",
+            value: "黑",
+          },
+        ],
+        price_cents: 1990,
+        original_price_cents: 2990,
+        status: "on_sale",
+      },
+    ],
+    attributes: [],
+    created_at: "2026-12-01T00:00:00Z",
+    updated_at: "2026-12-01T00:00:00Z",
+  };
+
+  const app = await open("./App.tsx", {
+    platform: "web",
+    width: 1280,
+    height: 800,
+    network: {
+      "GET */api/merchant/auth/me": {
+        status: 200,
+        body: envelope(0, "ok", { ...merchant, permissions: ["*"] }),
+      },
+      "GET */api/merchant/products?*": {
+        status: 200,
+        body: envelope(
+          0,
+          "ok",
+          { items: [summary] },
+          { total: 1, page: 1, page_size: 20 },
+        ),
+      },
+      "GET */api/merchant/brands*": {
+        status: 200,
+        body: envelope(0, "ok", []),
+      },
+      "GET */api/merchant/categories/cat-1/attributes": {
+        status: 200,
+        body: envelope(0, "ok", []),
+      },
+      "GET */api/merchant/spec-groups": {
+        status: 200,
+        body: envelope(0, "ok", [
+          {
+            id: "group-1",
+            name: "颜色",
+            sort_order: 0,
+            values: [
+              { id: "value-1", value: "黑", sort_order: 0 },
+              { id: "value-2", value: "白", sort_order: 1 },
+            ],
+          },
+        ]),
+      },
+      [`GET */api/merchant/products/${productId}`]: () => ({
+        status: 200,
+        body: envelope(0, "ok", detailData),
+      }),
+      [`PATCH */api/merchant/skus/${skuId}`]: () => ({
+        status: 200,
+        body: envelope(0, "ok", detailData),
+      }),
+      [`PATCH */api/merchant/skus/${skuId}/price`]: (
+        request: StubRequest,
+      ) => {
+        lastPrice = JSON.parse(request.body ?? "{}") as Record<
+          string,
+          unknown
+        >;
+        const skus = (
+          detailData.skus as {
+            price_cents: number;
+            original_price_cents: number | null;
+          }[]
+        ).map((sku) => ({
+          ...sku,
+          price_cents: lastPrice?.price_cents ?? sku.price_cents,
+          original_price_cents:
+            lastPrice?.original_price_cents ?? sku.original_price_cents,
+        }));
+        detailData = { ...detailData, skus };
+        return { status: 200, body: envelope(0, "ok", detailData) };
+      },
+    },
+  });
+
+  await app.waitFor("id:sidebar-products");
+  await app.press("id:sidebar-products");
+  await app.waitFor("text:测试商品");
+  await app.press("text:测试商品");
+  await app.waitFor("id:product-edit");
+  await app.press("id:product-edit");
+
+  await app.waitFor("id:product-sku-edit-sku-1");
+  await app.press("id:product-sku-edit-sku-1");
+
+  await app.waitFor("id:product-sku-price");
+  expect(app.value("id:product-sku-price")).toBe("19.90");
+  await app.clear("id:product-sku-price");
+  await app.type("id:product-sku-price", "29.90");
+  await app.press("id:product-sku-save");
+
+  await app.waitFor("text:SKU 已更新");
+  expect(lastPrice).toMatchObject({
+    price_cents: 2990,
+    original_price_cents: 2990,
+  });
+});
+
 test("logs in, shows the shop, and logs out", async () => {
   let loggedIn = false;
 

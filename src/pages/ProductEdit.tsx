@@ -7,6 +7,7 @@ import { ListError } from "../components/list/ListError";
 import { ProductBaseSection } from "../components/products/ProductBaseSection";
 import { ProductAttributesSection } from "../components/products/ProductAttributesSection";
 import { ProductImagesSection } from "../components/products/ProductImagesSection";
+import { ProductSkuSection } from "../components/products/ProductSkuSection";
 import { auth } from "../stores/auth";
 import { apiErrorMessage } from "../utils/api-error";
 
@@ -31,6 +32,12 @@ export function ProductEdit(props: { productId: string }) {
     !(detail()?.archived ?? false);
   const canManageAttributes = () =>
     auth.hasPermission("product.attributes.manage") &&
+    !(detail()?.archived ?? false);
+  const canManageSku = () =>
+    auth.hasPermission("product.sku.manage") &&
+    !(detail()?.archived ?? false);
+  const canEditPrice = () =>
+    auth.hasPermission("product.price.edit") &&
     !(detail()?.archived ?? false);
 
   return (
@@ -106,6 +113,14 @@ export function ProductEdit(props: { productId: string }) {
               <ProductImagesSection
                 detail={data}
                 canManage={canManageImages()}
+                onSaved={(updated) => detail.mutate(updated)}
+                onRefresh={() => detail.refetch()}
+              />
+
+              <ProductSkuSection
+                detail={data}
+                canManageSku={canManageSku()}
+                canEditPrice={canEditPrice()}
                 onSaved={(updated) => detail.mutate(updated)}
                 onRefresh={() => detail.refetch()}
               />
