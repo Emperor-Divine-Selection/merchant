@@ -1,6 +1,7 @@
 import { ApiError, API_PREFIX, request } from "./client";
 import type {
   ListMerchantProductsQuery,
+  MerchantProductAttributeInput,
   MerchantProductDetail,
   MerchantProductImageInput,
   MerchantProductList,
@@ -140,6 +141,25 @@ export async function replaceMerchantProductImages(
     {
       method: "PUT",
       body: { images },
+    },
+  );
+
+  if (envelope.data === null) {
+    throw new ApiError(5000, "更新成功但没有返回商品详情");
+  }
+
+  return envelope.data;
+}
+
+export async function replaceMerchantProductAttributes(
+  productId: string,
+  attributes: MerchantProductAttributeInput[],
+): Promise<MerchantProductDetail> {
+  const envelope = await request<MerchantProductDetail>(
+    `${API_PREFIX}/merchant/products/${productId}/attributes`,
+    {
+      method: "PATCH",
+      body: { attributes },
     },
   );
 

@@ -146,3 +146,24 @@ export interface MerchantProductImageInput {
   sort_order: number;
   is_cover: boolean;
 }
+
+export interface CategoryAttributeOption {
+  id: string;
+  value: string;
+  sort_order: number;
+}
+
+export interface CategoryAttribute {
+  id: string;
+  name: string;
+  input_type: "text" | "number" | "select";
+  is_required: boolean;
+  sort_order: number;
+  options: CategoryAttributeOption[];
+}
+
+export interface MerchantProductAttributeInput {
+  attribute_id: string;
+  option_id?: string;
+  value_text?: string;
+}
