@@ -40,9 +40,6 @@ export function Dashboard() {
             <Text class="text-xl font-semibold text-foreground">
               {user.shop_name}
             </Text>
-            <Text class="font-mono text-xs text-muted-foreground">
-              SHOP ID · {user.shop_id}
-            </Text>
           </View>
         </View>
 

@@ -71,16 +71,6 @@ export function ProfilePanel(props: {
             label="店铺名"
             value={props.user()?.shop_name ?? ""}
           />
-          <MetaField
-            label="店铺 ID"
-            value={props.user()?.shop_id ?? ""}
-            mono
-          />
-          <MetaField
-            label="账号 ID"
-            value={props.user()?.id ?? ""}
-            mono
-          />
 
           <View class="gap-1">
             <Text class="text-[10px] text-muted-foreground">权限</Text>

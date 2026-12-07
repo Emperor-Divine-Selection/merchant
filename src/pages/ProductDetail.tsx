@@ -213,8 +213,8 @@ export function ProductDetail(props: {
                 ) : null
               }
 
-              <Text class="font-mono text-[10px] text-muted-foreground">
-                PRODUCT ID · {data.id} · 创建于 {formatDateTime(data.created_at)}
+              <Text class="text-[10px] text-muted-foreground">
+                创建于 {formatDateTime(data.created_at)}
               </Text>
 
               <ProductDetailBody detail={data} />

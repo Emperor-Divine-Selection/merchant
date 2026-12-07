@@ -45,9 +45,6 @@ export function ShopHero(props: {
             </Text>
             <StatusPill tone={meta.tone} label={meta.label} />
           </View>
-          <Text class="font-mono text-xs text-muted-foreground">
-            SHOP ID · {props.shop.id}
-          </Text>
           <Text class="text-[11px] text-muted-foreground">
             创建于 {formatDateTime(props.shop.created_at)} · 更新于{" "}
             {formatDateTime(props.shop.updated_at)}
