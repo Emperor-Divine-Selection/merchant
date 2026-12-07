@@ -209,6 +209,46 @@ export interface MerchantProductCreateInput {
   attributes: MerchantProductAttributeInput[];
 }
 
+export type StaffStatus = "pending" | "active" | "disabled";
+
+export type StaffStatusFilter = StaffStatus | "";
+
+export interface MerchantStaff {
+  id: string;
+  username: string;
+  email: string;
+  role_id: string;
+  role_code: string;
+  role_name: string;
+  status: StaffStatus;
+  must_change_password: boolean;
+  avatar_url: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MerchantStaffList {
+  items: MerchantStaff[];
+  meta: Meta;
+}
+
+export interface CreateMerchantStaffInput {
+  username: string;
+  email: string;
+  password: string;
+  role_id: string;
+}
+
+export interface MerchantRole {
+  id: string;
+  code: string;
+  name: string;
+  is_protected: boolean;
+  permissions: string[];
+  created_at: string;
+  updated_at: string;
+}
+
 export interface CategoryNode {
   id: string;
   name: string;
