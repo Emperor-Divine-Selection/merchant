@@ -195,6 +195,7 @@ import { Moon, Sun } from "nsh-icon-tabler";
 - 不要在组件里写死十六进制颜色；状态色例外。
 - 不要用 emoji 当图标。
 - 不要为了“好看”加满屏动效；150–200ms 足够，尊重 reduced motion。
+- 页面切换不做动画：`NavPage` 统一 `animation="none"`；只有 Toast / 弹窗保留 120–150ms 淡入淡出。
 
 ## 3. 技术栈
 
