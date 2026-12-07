@@ -167,3 +167,33 @@ export interface MerchantProductAttributeInput {
   option_id?: string;
   value_text?: string;
 }
+
+export interface SpecValueOption {
+  id: string;
+  value: string;
+  sort_order: number;
+}
+
+export interface SpecGroupOption {
+  id: string;
+  name: string;
+  sort_order: number;
+  values: SpecValueOption[];
+}
+
+export interface MerchantSkuUpdateInput {
+  sku_code?: string;
+  status?: string;
+}
+
+export interface MerchantSkuPriceInput {
+  price_cents?: number;
+  original_price_cents?: number;
+}
+
+export interface MerchantSkuCreateInput {
+  sku_code?: string;
+  spec_value_ids: string[];
+  price_cents: number;
+  original_price_cents?: number;
+}

@@ -6,6 +6,9 @@ import type {
   MerchantProductImageInput,
   MerchantProductList,
   MerchantProductUpdateInput,
+  MerchantSkuCreateInput,
+  MerchantSkuPriceInput,
+  MerchantSkuUpdateInput,
 } from "./types";
 
 function buildQuery(query: ListMerchantProductsQuery): string {
@@ -165,6 +168,78 @@ export async function replaceMerchantProductAttributes(
 
   if (envelope.data === null) {
     throw new ApiError(5000, "更新成功但没有返回商品详情");
+  }
+
+  return envelope.data;
+}
+
+export async function updateMerchantSku(
+  skuId: string,
+  input: MerchantSkuUpdateInput,
+): Promise<MerchantProductDetail> {
+  const envelope = await request<MerchantProductDetail>(
+    `${API_PREFIX}/merchant/skus/${skuId}`,
+    {
+      method: "PATCH",
+      body: input,
+    },
+  );
+
+  if (envelope.data === null) {
+    throw new ApiError(5000, "更新成功但没有返回商品详情");
+  }
+
+  return envelope.data;
+}
+
+export async function updateMerchantSkuPrice(
+  skuId: string,
+  input: MerchantSkuPriceInput,
+): Promise<MerchantProductDetail> {
+  const envelope = await request<MerchantProductDetail>(
+    `${API_PREFIX}/merchant/skus/${skuId}/price`,
+    {
+      method: "PATCH",
+      body: input,
+    },
+  );
+
+  if (envelope.data === null) {
+    throw new ApiError(5000, "更新成功但没有返回商品详情");
+  }
+
+  return envelope.data;
+}
+
+export async function addMerchantProductSku(
+  productId: string,
+  input: MerchantSkuCreateInput,
+): Promise<MerchantProductDetail> {
+  const envelope = await request<MerchantProductDetail>(
+    `${API_PREFIX}/merchant/products/${productId}/skus`,
+    {
+      method: "POST",
+      body: input,
+    },
+  );
+
+  if (envelope.data === null) {
+    throw new ApiError(5000, "创建成功但没有返回商品详情");
+  }
+
+  return envelope.data;
+}
+
+export async function deleteMerchantSku(
+  skuId: string,
+): Promise<MerchantProductDetail> {
+  const envelope = await request<MerchantProductDetail>(
+    `${API_PREFIX}/merchant/skus/${skuId}`,
+    { method: "DELETE" },
+  );
+
+  if (envelope.data === null) {
+    throw new ApiError(5000, "删除成功但没有返回商品详情");
   }
 
   return envelope.data;

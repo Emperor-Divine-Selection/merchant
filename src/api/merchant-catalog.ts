@@ -1,5 +1,9 @@
 import { API_PREFIX, request } from "./client";
-import type { CategoryAttribute, MerchantBrandOption } from "./types";
+import type {
+  CategoryAttribute,
+  MerchantBrandOption,
+  SpecGroupOption,
+} from "./types";
 
 /** 商家端品牌字典：只返回 active 品牌，最多 100 条一页。 */
 export async function listMerchantBrands(
@@ -19,6 +23,15 @@ export async function listMerchantCategoryAttributes(
 ): Promise<CategoryAttribute[]> {
   const envelope = await request<CategoryAttribute[]>(
     `${API_PREFIX}/merchant/categories/${categoryId}/attributes`,
+  );
+
+  return envelope.data ?? [];
+}
+
+/** 规格组 + 规格值；新增 SKU 时用来选组合。 */
+export async function listMerchantSpecGroups(): Promise<SpecGroupOption[]> {
+  const envelope = await request<SpecGroupOption[]>(
+    `${API_PREFIX}/merchant/spec-groups`,
   );
 
   return envelope.data ?? [];

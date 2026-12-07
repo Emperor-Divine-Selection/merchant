@@ -16,6 +16,25 @@ export function formatPriceRange(
   return `${formatPrice(minCents)} – ${formatPrice(maxCents)}`;
 }
 
+/** 分 → 输入框里显示的元，保留两位。 */
+export function priceInputValue(cents: number | null): string {
+  return cents === null ? "" : (cents / 100).toFixed(2);
+}
+
+/** 元 → 分；空串返回 null，格式不对返回 undefined。 */
+export function parsePriceToCents(
+  raw: string,
+): number | null | undefined {
+  const value = raw.trim();
+  if (value === "") {
+    return null;
+  }
+  if (!/^\d+(\.\d{1,2})?$/.test(value)) {
+    return undefined;
+  }
+  return Math.round(Number(value) * 100);
+}
+
 export function formatDateTime(value: string): string {
   if (!value) {
     return "—";
