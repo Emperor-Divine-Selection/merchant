@@ -63,3 +63,51 @@ export function MetaField(props: {
     </View>
   );
 }
+
+/** 只读字段：标签在左、值在右。 */
+export function DefinitionRow(props: {
+  label: string;
+  value: string;
+  mono?: boolean;
+}) {
+  return (
+    <View class="flex-row items-start gap-4">
+      <Text class="w-24 shrink-0 text-xs text-muted-foreground">
+        {props.label}
+      </Text>
+      <Text
+        class={
+          props.mono
+            ? "flex-1 font-mono text-xs text-foreground"
+            : "flex-1 text-sm text-foreground"
+        }
+      >
+        {props.value || "—"}
+      </Text>
+    </View>
+  );
+}
+
+/** 详情字段：标签在上、值在下。 */
+export function DetailField(props: {
+  label: string;
+  value: string;
+  mono?: boolean;
+}) {
+  return (
+    <View class="gap-1">
+      <Text class="text-[10px] tracking-[0.08em] text-muted-foreground">
+        {props.label}
+      </Text>
+      <Text
+        class={
+          props.mono
+            ? "font-mono text-xs text-foreground"
+            : "text-sm text-foreground"
+        }
+      >
+        {props.value || "—"}
+      </Text>
+    </View>
+  );
+}
