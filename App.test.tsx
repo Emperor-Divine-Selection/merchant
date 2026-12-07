@@ -765,6 +765,19 @@ test("opens product create wizard and starts with base info", async () => {
         status: 200,
         body: envelope(0, "ok", []),
       },
+      "GET */api/merchant/categories/cat-1/attributes": {
+        status: 200,
+        body: envelope(0, "ok", [
+          {
+            id: "attr-1",
+            name: "屏幕",
+            input_type: "text",
+            is_required: true,
+            sort_order: 0,
+            options: [],
+          },
+        ]),
+      },
     },
   });
 
@@ -782,6 +795,13 @@ test("opens product create wizard and starts with base info", async () => {
   await app.press("id:create-category");
   await app.waitFor("text:手机");
   await app.press("text:手机");
+  await app.waitUntil(() =>
+    app
+      .requests()
+      .some((request) =>
+        request.url.includes("/merchant/categories/cat-1/attributes"),
+      ),
+  );
   await app.type("id:create-name", "新商品");
 
   await app.press("id:create-next");

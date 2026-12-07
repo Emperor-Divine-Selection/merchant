@@ -1,14 +1,15 @@
-import { Picker, resource, Scroll, signal, Text, View } from "nsh";
+import { resource, Scroll, signal, Text, View } from "nsh";
 
 import { ApiError } from "../api/client";
 import {
   listMerchantBrands,
   listMerchantCategories,
+  listMerchantCategoryAttributes,
 } from "../api/merchant-catalog";
-import { uploadMerchantProductImage } from "../api/merchant-products";
-import type { ProductImage } from "../api/types";
 import { ListError } from "../components/list/ListError";
+import { CreateAttributesStep } from "../components/products/create/CreateAttributesStep";
 import { CreateBaseStep } from "../components/products/create/CreateBaseStep";
+import { createImagesState } from "../components/products/create/create-images";
 import { CreateImagesStep } from "../components/products/create/CreateImagesStep";
 import {
   CreateStepper,
@@ -17,8 +18,6 @@ import {
 import { auth } from "../stores/auth";
 import { apiErrorMessage } from "../utils/api-error";
 import { flattenLeafCategories } from "../utils/category";
-
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 const STEPS = [
   { key: "base", label: "基础信息" },
@@ -39,10 +38,17 @@ export function ProductCreate(props: { onCreated: (productId: string) => void })
   const name = signal("");
   const subtitle = signal("");
   const description = signal("");
+  const attributeValues = signal<Record<string, string>>({});
 
-  const images = signal<ProductImage[]>([]);
-  const uploading = signal(false);
-  const imageError = signal<string | null>(null);
+  const categoryAttributes = resource(
+    () => categoryId(),
+    (id) =>
+      id === ""
+        ? Promise.resolve([])
+        : listMerchantCategoryAttributes(id),
+  );
+
+  const imageState = createImagesState();
 
   const canCreate = () =>
     auth.hasPermission("product.create") &&
@@ -52,97 +58,17 @@ export function ProductCreate(props: { onCreated: (productId: string) => void })
 
   const categoryLeaves = () => flattenLeafCategories(categories() ?? []);
 
-  async function chooseImages() {
-    if (uploading()) {
+  function changeCategory(value: string) {
+    if (categoryId() === value) {
       return;
     }
-
-    imageError.set(null);
-
-    let picked;
-    try {
-      picked = await Picker.pickImages({
-        multiple: true,
-        maxDimension: 1600,
-        quality: 0.9,
-      });
-    } catch {
-      imageError.set("无法打开图片选择器");
-      return;
-    }
-
-    if (picked.length === 0) {
-      return;
-    }
-
-    uploading.set(true);
-    try {
-      const next = [...images()];
-      for (const image of picked) {
-        if (image.file.size > MAX_IMAGE_BYTES) {
-          imageError.set(`${image.file.name} 超过 5 MB，已跳过`);
-          continue;
-        }
-        const uploaded = await uploadMerchantProductImage(image.file);
-        next.push({
-          image_key: uploaded.image_key,
-          image_url: uploaded.image_url,
-          sort_order: next.length,
-          is_cover: next.length === 0,
-        });
-      }
-      images.set(next);
-    } catch (failure) {
-      imageError.set(
-        apiErrorMessage(failure, "图片上传失败", {
-          1003: "图片格式或大小不符合要求",
-          1005: "没有上传商品图的权限",
-        }),
-      );
-      if (failure instanceof ApiError && failure.code === 1002) {
-        auth.refresh();
-      }
-    } finally {
-      uploading.set(false);
-    }
+    categoryId.set(value);
+    attributeValues.set({});
+    pageError.set(null);
   }
 
-  function setCover(imageKey: string) {
-    images.update((list) =>
-      list.map((image) => ({
-        ...image,
-        is_cover: image.image_key === imageKey,
-      })),
-    );
-  }
-
-  function moveImage(index: number, offset: number) {
-    const target = index + offset;
-    images.update((list) => {
-      if (target < 0 || target >= list.length) {
-        return list;
-      }
-      const next = [...list];
-      const [item] = next.splice(index, 1);
-      if (item === undefined) {
-        return list;
-      }
-      next.splice(target, 0, item);
-      return next;
-    });
-  }
-
-  function removeImage(imageKey: string) {
-    images.update((list) => {
-      const next = list.filter((image) => image.image_key !== imageKey);
-      if (next.length > 0 && !next.some((image) => image.is_cover)) {
-        return next.map((image, index) => ({
-          ...image,
-          is_cover: index === 0,
-        }));
-      }
-      return next;
-    });
+  function setAttribute(attributeId: string, value: string) {
+    attributeValues.update((map) => ({ ...map, [attributeId]: value }));
   }
 
   function next() {
@@ -170,15 +96,38 @@ export function ProductCreate(props: { onCreated: (productId: string) => void })
     }
 
     if (step() === 1) {
-      if (images().length === 0) {
+      if (imageState.images().length === 0) {
         pageError.set("至少上传一张商品图");
         return;
       }
-      if (images().filter((image) => image.is_cover).length !== 1) {
+      if (
+        imageState.images().filter((image) => image.is_cover).length !== 1
+      ) {
         pageError.set("必须恰好有一张封面");
         return;
       }
-      pageError.set("参数和 SKU 步骤将在下一刀接入");
+      step.set(2);
+      return;
+    }
+
+    if (step() === 2) {
+      const list = categoryAttributes();
+      if (list === undefined) {
+        pageError.set("参数还在加载，请稍候");
+        return;
+      }
+
+      for (const attribute of list) {
+        if (
+          attribute.is_required &&
+          (attributeValues()[attribute.id] ?? "").trim() === ""
+        ) {
+          pageError.set(`请填写参数：${attribute.name}`);
+          return;
+        }
+      }
+
+      step.set(3);
     }
   }
 
@@ -195,18 +144,16 @@ export function ProductCreate(props: { onCreated: (productId: string) => void })
 
   return (
     <View class="w-full flex-1 gap-5 bg-background p-6">
-      <View class="flex-row items-end justify-between">
-        <View class="gap-1">
-          <Text class="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
-            商品
-          </Text>
-          <Text class="text-2xl font-semibold tracking-[0.04em] text-foreground">
-            新建商品
-          </Text>
-          <Text class="text-xs text-muted-foreground">
-            按步骤填写，最后一次性创建草稿
-          </Text>
-        </View>
+      <View class="gap-1">
+        <Text class="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
+          商品
+        </Text>
+        <Text class="text-2xl font-semibold tracking-[0.04em] text-foreground">
+          新建商品
+        </Text>
+        <Text class="text-xs text-muted-foreground">
+          按步骤填写，最后一次性创建草稿
+        </Text>
       </View>
 
       <CreateStepper steps={STEPS} current={step()} />
@@ -245,7 +192,7 @@ export function ProductCreate(props: { onCreated: (productId: string) => void })
               <CreateBaseStep
                 categories={categoryLeaves}
                 categoryId={categoryId}
-                onCategoryChange={categoryId.set}
+                onCategoryChange={changeCategory}
                 brands={() => brands() ?? []}
                 brandId={brandId}
                 onBrandChange={brandId.set}
@@ -259,17 +206,49 @@ export function ProductCreate(props: { onCreated: (productId: string) => void })
             );
           }
 
+          if (step() === 1) {
+            return (
+              <CreateImagesStep
+                images={imageState.images}
+                uploading={imageState.uploading}
+                error={imageState.error}
+                canManage={canManageImages()}
+                onUpload={imageState.chooseImages}
+                onSetCover={imageState.setCover}
+                onMove={imageState.move}
+                onRemove={imageState.remove}
+              />
+            );
+          }
+
+          if (step() === 2) {
+            return (
+              <CreateAttributesStep
+                attributes={() => categoryAttributes() ?? []}
+                loading={() => categoryAttributes.loading()}
+                error={() => categoryAttributes.error()}
+                values={attributeValues}
+                errorMessage={(error) =>
+                  apiErrorMessage(error, "类目参数加载失败", {
+                    1005: "没有查看类目参数的权限",
+                  })
+                }
+                onChange={setAttribute}
+                onRetry={() => categoryAttributes.refetch()}
+              />
+            );
+          }
+
           return (
-            <CreateImagesStep
-              images={images}
-              uploading={uploading}
-              error={imageError}
-              canManage={canManageImages()}
-              onUpload={chooseImages}
-              onSetCover={setCover}
-              onMove={moveImage}
-              onRemove={removeImage}
-            />
+            <View class="gap-2 rounded-xl border border-border bg-card p-6">
+              <Text class="text-sm font-medium text-foreground">
+                SKU 组合与提交将在下一刀接入
+              </Text>
+              <Text class="text-xs leading-5 text-muted-foreground">
+                已准备：基础信息、{imageState.images().length} 张图、
+                {() => (categoryAttributes() ?? []).length} 个参数。
+              </Text>
+            </View>
           );
         }}
       </Scroll>
@@ -278,12 +257,16 @@ export function ProductCreate(props: { onCreated: (productId: string) => void })
         note={
           step() === 0
             ? "类目确定后不能修改"
-            : "图集保存后仍可在商品详情里编辑"
+            : step() === 1
+              ? "图集保存后仍可在商品详情里编辑"
+              : step() === 2
+                ? "参数按类目定义后续还能编辑"
+                : "提交后会创建为草稿"
         }
         showPrev={step() > 0}
-        showNext={step() < 1}
+        showNext={step() < 3}
         nextLabel="下一步"
-        trailing="参数 / SKU / 提交在下一刀接入"
+        trailing="SKU 组合与提交在下一刀接入"
         onPrev={() => {
           pageError.set(null);
           step.update((value) => Math.max(0, value - 1));
