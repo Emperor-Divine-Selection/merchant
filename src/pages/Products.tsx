@@ -33,7 +33,7 @@ const SKELETON_COLUMNS: SkeletonColumn[] = [
   { label: "更新时间", widthClass: "w-[140px]" },
 ];
 
-export function Products() {
+export function Products(props: { onOpen: (productId: string) => void }) {
   const status = signal<ProductStatusFilter>("");
   const archived = signal(false);
   const keywordDraft = signal("");
@@ -248,7 +248,10 @@ export function Products() {
 
         return (
           <View class="min-h-0 flex-1 gap-3">
-            <ProductTable rows={rows} />
+            <ProductTable
+              rows={rows}
+              onOpen={(product) => props.onOpen(product.id)}
+            />
             <TablePagination
               page={page}
               pageCount={pageCount}

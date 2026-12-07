@@ -2,7 +2,8 @@ export type Route =
   | { name: "dashboard" }
   | { name: "account" }
   | { name: "shop" }
-  | { name: "products" };
+  | { name: "products" }
+  | { name: "product"; productId: string };
 
 export function createInitialRoutes(): Route[] {
   return [{ name: "dashboard" }];
@@ -17,6 +18,9 @@ export function routeTitle(route: Route): string {
   }
   if (route.name === "products") {
     return "商品列表";
+  }
+  if (route.name === "product") {
+    return "商品详情";
   }
   return "店铺概览";
 }

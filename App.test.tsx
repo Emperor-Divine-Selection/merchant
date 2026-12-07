@@ -267,6 +267,134 @@ test("lists products and filters by status", async () => {
   await app.waitUntil(() => lastUrl.includes("status=on_sale"));
 });
 
+test("opens product detail and publishes", async () => {
+  const productId = "0193a000-0000-7000-8000-000000000010";
+  let published = false;
+
+  const summary = {
+    id: productId,
+    name: "测试商品",
+    subtitle: "副标题",
+    status: "draft",
+    archived: false,
+    cover_image_url: "",
+    min_price_cents: 1990,
+    max_price_cents: 1990,
+    sku_count: 1,
+    created_at: "2026-12-01T00:00:00Z",
+    updated_at: "2026-12-01T00:00:00Z",
+  };
+
+  const detail = () => ({
+    id: productId,
+    shop_id: "0193a000-0000-7000-8000-000000000002",
+    category: { id: "cat-1", name: "手机" },
+    brand: { id: "brand-1", name: "苹果" },
+    name: "测试商品",
+    subtitle: "副标题",
+    description: "商品描述",
+    status: published ? "on_sale" : "draft",
+    archived: false,
+    forced_off_shelf: false,
+    forced_off_shelf_reason: "",
+    forced_off_shelf_at: "",
+    forced_off_shelf_by: "",
+    images: [
+      {
+        image_key: "products/cover.png",
+        image_url: "",
+        sort_order: 0,
+        is_cover: true,
+      },
+    ],
+    skus: [
+      {
+        id: "sku-1",
+        sku_code: "SKU-1",
+        spec_values: [
+          {
+            group_id: "group-1",
+            group_name: "颜色",
+            value_id: "value-1",
+            value: "黑",
+          },
+        ],
+        price_cents: 1990,
+        original_price_cents: 2990,
+        status: "off_shelf",
+      },
+    ],
+    attributes: [
+      {
+        attribute_id: "attr-1",
+        name: "屏幕",
+        input_type: "text",
+        value: "6.1 英寸",
+      },
+    ],
+    created_at: "2026-12-01T00:00:00Z",
+    updated_at: "2026-12-01T00:00:00Z",
+  });
+
+  const app = await open("./App.tsx", {
+    platform: "web",
+    width: 1280,
+    height: 800,
+    network: {
+      "GET */api/merchant/auth/me": {
+        status: 200,
+        body: envelope(0, "ok", { ...merchant, permissions: ["*"] }),
+      },
+      "GET */api/merchant/products?*": {
+        status: 200,
+        body: envelope(
+          0,
+          "ok",
+          { items: [summary] },
+          { total: 1, page: 1, page_size: 20 },
+        ),
+      },
+      [`GET */api/merchant/products/${productId}`]: () => ({
+        status: 200,
+        body: envelope(0, "ok", detail()),
+      }),
+      [`POST */api/merchant/products/${productId}/publish`]: () => {
+        published = true;
+        return {
+          status: 200,
+          body: envelope(0, "ok", { id: productId, status: "on_sale" }),
+        };
+      },
+    },
+  });
+
+  await app.waitFor("id:sidebar-products");
+  await app.press("id:sidebar-products");
+  await app.waitFor("text:测试商品");
+  await app.press("text:测试商品");
+
+  await app.waitFor("text:商品详情");
+  await app.waitFor("text:SKU-1");
+  expect(app.texts()).toContain("6.1 英寸");
+  expect(app.texts()).toContain("草稿");
+
+  await app.press("id:product-publish");
+  await app.waitFor("text:上架商品");
+  await app.press("id:product-action-confirm");
+
+  await app.waitFor("text:商品已上架");
+  await app.waitFor("text:在售");
+  expect(
+    app
+      .requests()
+      .some(
+        (request) =>
+          request.method === "POST" &&
+          request.url.includes(`/merchant/products/${productId}/publish`),
+      ),
+  ).toBe(true);
+});
+
 test("logs in, shows the shop, and logs out", async () => {
   let loggedIn = false;
 
