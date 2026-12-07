@@ -13,7 +13,7 @@ export function formatPriceRange(
   if (minCents === maxCents) {
     return formatPrice(minCents);
   }
-  return `${formatPrice(minCents)} – ${formatPrice(maxCents)}`;
+  return `${formatPrice(minCents)} 起`;
 }
 
 /** 分 → 输入框里显示的元，保留两位。 */

@@ -2,6 +2,8 @@ import { computed, effect, resource, signal, Text, View } from "nsh";
 
 import { ApiError } from "../api/client";
 import { listMerchantAuditLogs } from "../api/merchant-audit";
+import { listMerchantRoles } from "../api/merchant-roles";
+import { listMerchantStaff } from "../api/merchant-staff";
 import type {
   ListMerchantAuditLogsQuery,
   MerchantAuditLog,
@@ -15,6 +17,7 @@ import { TableSkeleton } from "../components/list/TableSkeleton";
 import { TablePagination } from "../components/TablePagination";
 import { auth } from "../stores/auth";
 import { apiErrorMessage } from "../utils/api-error";
+import { auditTargetLabel } from "../utils/audit";
 
 const PAGE_SIZE = 20;
 
@@ -51,6 +54,24 @@ export function AuditLogs() {
   const total = computed(() => logs()?.meta.total ?? 0);
   const pageCount = computed(() =>
     Math.max(1, Math.ceil(total() / pageSize())),
+  );
+
+  const staff = resource(() =>
+    auth.hasPermission("staff.view")
+      ? listMerchantStaff({ page: 1, page_size: 100 })
+      : Promise.resolve({ items: [], meta: {} }),
+  );
+  const roles = resource(() =>
+    auth.hasPermission("staff.role.manage")
+      ? listMerchantRoles()
+      : Promise.resolve([]),
+  );
+
+  const staffNames = computed(
+    () => new Map((staff()?.items ?? []).map((item) => [item.id, item.username])),
+  );
+  const roleNames = computed(
+    () => new Map((roles() ?? []).map((role) => [role.id, role.name])),
   );
   const initialLoading = computed(
     () => logs.loading() && logs() === undefined,
@@ -106,6 +127,20 @@ export function AuditLogs() {
 
   const selfId = auth.currentUser()?.id ?? "";
 
+  const actorLabel = (actorId: string): string =>
+    actorId === selfId ? "本人" : (staffNames().get(actorId) ?? "其他账号");
+
+  const targetLabel = (log: MerchantAuditLog): string => {
+    const base = auditTargetLabel(log.target_type) || "—";
+    const name =
+      log.target_type === "merchant_staff"
+        ? staffNames().get(log.target_id)
+        : log.target_type === "merchant_role"
+          ? roleNames().get(log.target_id)
+          : undefined;
+    return name === undefined ? base : `${base} · ${name}`;
+  };
+
   return (
     <View class="w-full flex-1 gap-4 bg-background p-6">
       <View class="flex-row items-end justify-between">
@@ -156,7 +191,8 @@ export function AuditLogs() {
           <View class="min-h-0 flex-1 gap-3">
             <AuditTable
               rows={items()}
-              selfId={selfId}
+              actorLabel={actorLabel}
+              targetLabel={targetLabel}
               onOpen={selected.set}
             />
             <TablePagination

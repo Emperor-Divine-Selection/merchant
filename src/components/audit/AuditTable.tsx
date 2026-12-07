@@ -2,7 +2,7 @@ import { Text, View } from "nsh";
 import { Button, DataTable, type DataTableColumn } from "nsh/base";
 
 import type { MerchantAuditLog } from "../../api/types";
-import { auditActionLabel, auditTargetLabel } from "../../utils/audit";
+import { auditActionLabel } from "../../utils/audit";
 import { formatDateTime } from "../../utils/format";
 
 const COLUMNS: DataTableColumn[] = [
@@ -16,7 +16,8 @@ const COLUMNS: DataTableColumn[] = [
 
 export function AuditTable(props: {
   rows: MerchantAuditLog[];
-  selfId: string;
+  actorLabel: (actorId: string) => string;
+  targetLabel: (log: MerchantAuditLog) => string;
   onOpen: (log: MerchantAuditLog) => void;
 }) {
   return (
@@ -77,7 +78,7 @@ export function AuditTable(props: {
           if (cell.key === "actor") {
             return (
               <Text class="text-xs text-muted-foreground">
-                {log.actor_id === props.selfId ? "本人" : "其他账号"}
+                {props.actorLabel(log.actor_id)}
               </Text>
             );
           }
@@ -85,7 +86,7 @@ export function AuditTable(props: {
           if (cell.key === "target") {
             return (
               <Text class="text-xs text-foreground">
-                {auditTargetLabel(log.target_type) || "—"}
+                {props.targetLabel(log)}
               </Text>
             );
           }

@@ -258,7 +258,7 @@ test("lists products and filters by status", async () => {
   await app.press("id:sidebar-products");
   await app.waitFor("text:测试商品");
 
-  expect(app.texts()).toContain("¥19.90 – ¥29.90");
+  expect(app.texts()).toContain("¥19.90 起");
   expect(lastUrl).toContain("archived=false");
   expect(lastUrl).toContain("page=1");
   expect(lastUrl).toContain("page_size=20");
@@ -1265,6 +1265,43 @@ test("views and filters audit logs", async () => {
         status: 200,
         body: envelope(0, "ok", { ...merchant, permissions: ["*"] }),
       },
+      "GET */api/merchant/staff?*": {
+        status: 200,
+        body: envelope(
+          0,
+          "ok",
+          [
+            {
+              id: "0193a000-0000-7000-8000-000000000099",
+              username: "小李",
+              email: "li@example.com",
+              role_id: "role-1",
+              role_code: "clerk",
+              role_name: "店员",
+              status: "active",
+              must_change_password: false,
+              avatar_url: "",
+              created_at: "2026-12-02T00:00:00Z",
+              updated_at: "2026-12-02T00:00:00Z",
+            },
+          ],
+          { total: 1, page: 1, page_size: 100 },
+        ),
+      },
+      "GET */api/merchant/roles": {
+        status: 200,
+        body: envelope(0, "ok", [
+          {
+            id: "role-1",
+            code: "clerk",
+            name: "店员",
+            is_protected: false,
+            permissions: ["product.view"],
+            created_at: "2026-12-02T00:00:00Z",
+            updated_at: "2026-12-02T00:00:00Z",
+          },
+        ]),
+      },
       "GET */api/merchant/audit-logs*": (request: StubRequest) => {
         lastUrl = request.url;
         return {
@@ -1284,6 +1321,7 @@ test("views and filters audit logs", async () => {
   await app.press("id:sidebar-audit-logs");
   await app.waitFor("text:创建员工");
   expect(app.texts()).toContain("本人");
+  expect(app.texts()).toContain("员工 · 小李");
 
   await app.press("id:audit-detail-log-1");
   await app.waitFor("text:merchant.staff.created");
