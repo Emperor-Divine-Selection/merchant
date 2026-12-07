@@ -198,6 +198,17 @@ export interface MerchantSkuCreateInput {
   original_price_cents?: number;
 }
 
+export interface MerchantProductCreateInput {
+  category_id: string;
+  brand_id?: string;
+  name: string;
+  subtitle?: string;
+  description?: string;
+  images: MerchantProductImageInput[];
+  skus: MerchantSkuCreateInput[];
+  attributes: MerchantProductAttributeInput[];
+}
+
 export interface CategoryNode {
   id: string;
   name: string;

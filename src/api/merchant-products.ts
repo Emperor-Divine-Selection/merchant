@@ -2,6 +2,7 @@ import { ApiError, API_PREFIX, request } from "./client";
 import type {
   ListMerchantProductsQuery,
   MerchantProductAttributeInput,
+  MerchantProductCreateInput,
   MerchantProductDetail,
   MerchantProductImageInput,
   MerchantProductList,
@@ -240,6 +241,24 @@ export async function deleteMerchantSku(
 
   if (envelope.data === null) {
     throw new ApiError(5000, "删除成功但没有返回商品详情");
+  }
+
+  return envelope.data;
+}
+
+export async function createMerchantProduct(
+  input: MerchantProductCreateInput,
+): Promise<{ id: string }> {
+  const envelope = await request<{ id: string }>(
+    `${API_PREFIX}/merchant/products`,
+    {
+      method: "POST",
+      body: input,
+    },
+  );
+
+  if (envelope.data === null) {
+    throw new ApiError(5000, "创建成功但没有返回商品编号");
   }
 
   return envelope.data;
