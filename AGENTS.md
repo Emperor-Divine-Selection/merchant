@@ -329,7 +329,7 @@ type Api<T> = {
 | 方法 | gateway 路径 | 说明 |
 |---|---|---|
 | GET | `/merchant/products?status=&archived=&keyword=&page=&page_size=` | 本店商品列表 + 价格区间 / SKU 数 / 封面；`keyword` 匹配商品名 / 副标题 / SKU 编码 |
-| GET | `/merchant/products/{id}` | 商品详情：图集 / SKU / 参数 / 类目 / 品牌 |
+| GET | `/merchant/products/{id}` | 商品详情：图集 / SKU / 参数 / 类目 / 品牌，以及 `forced_off_shelf` / `forced_off_shelf_reason` / `forced_off_shelf_at` / `forced_off_shelf_by` |
 | POST | `/merchant/products/images` | 原始图片字节，≤5 MB；返回 `{image_key, image_url}` |
 | POST | `/merchant/products` | 创建商品：图片 + SKU + 参数一个事务；固定 `draft` |
 | PATCH | `/merchant/products/{id}` | 名称 / 副标题 / 描述 / 品牌 |
