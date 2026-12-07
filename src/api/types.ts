@@ -34,3 +34,34 @@ export interface MerchantShop {
   created_at: string;
   updated_at: string;
 }
+
+export type ProductStatus = "draft" | "on_sale" | "off_shelf";
+
+export type ProductStatusFilter = ProductStatus | "";
+
+export interface MerchantProduct {
+  id: string;
+  name: string;
+  subtitle: string;
+  status: ProductStatus;
+  archived: boolean;
+  cover_image_url: string;
+  min_price_cents: number;
+  max_price_cents: number;
+  sku_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MerchantProductList {
+  items: MerchantProduct[];
+  meta: Meta;
+}
+
+export interface ListMerchantProductsQuery {
+  status?: ProductStatusFilter;
+  archived?: boolean;
+  keyword?: string;
+  page?: number;
+  page_size?: number;
+}
