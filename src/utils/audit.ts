@@ -20,6 +20,20 @@ export function auditActionLabel(action: string): string {
   return ACTION_LABELS[action] ?? action;
 }
 
+export function auditActionOptions(): { value: string; title: string }[] {
+  return Object.entries(ACTION_LABELS).map(([value, title]) => ({
+    value,
+    title,
+  }));
+}
+
+export function auditTargetOptions(): { value: string; title: string }[] {
+  return Object.entries(TARGET_LABELS).map(([value, title]) => ({
+    value,
+    title,
+  }));
+}
+
 export function auditTargetLabel(targetType: string): string {
   return TARGET_LABELS[targetType] ?? targetType;
 }

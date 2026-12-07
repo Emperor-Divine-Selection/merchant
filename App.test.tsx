@@ -1290,9 +1290,10 @@ test("views and filters audit logs", async () => {
   expect(app.texts()).toContain("10.0.0.8");
   await app.press("id:audit-detail-close");
 
-  await app.type("id:audit-action", "merchant.staff.created");
+  await app.press("id:audit-action");
+  await app.press("text:停用员工");
   await app.press("id:audit-search");
-  await app.waitUntil(() => lastUrl.includes("action=merchant.staff.created"));
+  await app.waitUntil(() => lastUrl.includes("action=merchant.staff.disabled"));
   expect(lastUrl).toContain("page=1");
   expect(lastUrl).toContain("page_size=20");
 });
