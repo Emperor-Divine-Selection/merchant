@@ -73,6 +73,23 @@ async function signOut(): Promise<void> {
   }
 }
 
+type UserPatch = {
+  nickname?: string;
+  avatar_url?: string;
+};
+
+/**
+ * 局部更新当前用户：昵称、头像接口只回一个字段，
+ * 不必为了刷新侧栏再拉一次 /me。
+ */
+function patchUser(patch: UserPatch): void {
+  const user = me();
+  if (user === null || user === undefined) {
+    return;
+  }
+  me.mutate({ ...user, ...patch });
+}
+
 /** 任何页面收到 1002 时调用：重新探测登录态。 */
 function refresh(): void {
   me.refetch();
@@ -86,5 +103,6 @@ export const auth = {
   hasPermission,
   signIn,
   signOut,
+  patchUser,
   refresh,
 };
