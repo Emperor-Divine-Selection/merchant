@@ -1,6 +1,7 @@
-import { API_PREFIX, request } from "./client";
+import { ApiError, API_PREFIX, request } from "./client";
 import type {
   ListMerchantProductsQuery,
+  MerchantProductDetail,
   MerchantProductList,
 } from "./types";
 
@@ -37,4 +38,52 @@ export async function listMerchantProducts(
     items: envelope.data?.items ?? [],
     meta: envelope.meta,
   };
+}
+
+export async function getMerchantProduct(
+  productId: string,
+): Promise<MerchantProductDetail> {
+  const envelope = await request<MerchantProductDetail>(
+    `${API_PREFIX}/merchant/products/${productId}`,
+  );
+
+  if (envelope.data === null) {
+    throw new ApiError(5000, "读取成功但没有返回商品详情");
+  }
+
+  return envelope.data;
+}
+
+export async function publishMerchantProduct(productId: string): Promise<void> {
+  await request<unknown>(
+    `${API_PREFIX}/merchant/products/${productId}/publish`,
+    { method: "POST" },
+  );
+}
+
+export async function offShelfMerchantProduct(
+  productId: string,
+): Promise<void> {
+  await request<unknown>(
+    `${API_PREFIX}/merchant/products/${productId}/off-shelf`,
+    { method: "POST" },
+  );
+}
+
+export async function archiveMerchantProduct(
+  productId: string,
+): Promise<void> {
+  await request<unknown>(
+    `${API_PREFIX}/merchant/products/${productId}/archive`,
+    { method: "POST" },
+  );
+}
+
+export async function restoreMerchantProduct(
+  productId: string,
+): Promise<void> {
+  await request<unknown>(
+    `${API_PREFIX}/merchant/products/${productId}/restore`,
+    { method: "POST" },
+  );
 }

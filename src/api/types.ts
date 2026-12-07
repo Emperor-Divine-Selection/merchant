@@ -65,3 +65,64 @@ export interface ListMerchantProductsQuery {
   page?: number;
   page_size?: number;
 }
+
+export interface ProductCategoryRef {
+  id: string;
+  name: string;
+}
+
+export interface ProductBrandRef {
+  id: string;
+  name: string;
+}
+
+export interface ProductImage {
+  image_key: string;
+  image_url: string;
+  sort_order: number;
+  is_cover: boolean;
+}
+
+export interface ProductSpecValue {
+  group_id: string;
+  group_name: string;
+  value_id: string;
+  value: string;
+}
+
+export interface ProductSku {
+  id: string;
+  sku_code: string;
+  spec_values: ProductSpecValue[];
+  price_cents: number;
+  original_price_cents: number | null;
+  status: string;
+}
+
+export interface ProductAttribute {
+  attribute_id: string;
+  name: string;
+  input_type: string;
+  value: string;
+}
+
+export interface MerchantProductDetail {
+  id: string;
+  shop_id: string;
+  category: ProductCategoryRef;
+  brand: ProductBrandRef | null;
+  name: string;
+  subtitle: string;
+  description: string;
+  status: ProductStatus;
+  archived: boolean;
+  forced_off_shelf: boolean;
+  forced_off_shelf_reason: string;
+  forced_off_shelf_at: string;
+  forced_off_shelf_by: string;
+  images: ProductImage[];
+  skus: ProductSku[];
+  attributes: ProductAttribute[];
+  created_at: string;
+  updated_at: string;
+}
