@@ -3,7 +3,7 @@ import { Input, Select } from "nsh/base";
 
 import type { MerchantBrandOption } from "../../../api/types";
 import type { CategoryLeaf } from "../../../utils/category";
-import { FormRow } from "../../forms/FormBits";
+import { FormField } from "../../forms/FormBits";
 
 export function CreateBaseStep(props: {
   categories: () => CategoryLeaf[];
@@ -43,7 +43,7 @@ export function CreateBaseStep(props: {
       </View>
 
       <View class="max-w-[720px] gap-4">
-        <FormRow label="类目" hint="必填，只能选叶子类目">
+        <FormField label="类目" hint="必填，只能选叶子类目">
           {() => (
             <Select
               testID="create-category"
@@ -66,9 +66,9 @@ export function CreateBaseStep(props: {
               }
             />
           )}
-        </FormRow>
+        </FormField>
 
-        <FormRow label="品牌" hint="可选，只显示启用中的品牌">
+        <FormField label="品牌" hint="可选，只显示启用中的品牌">
           {() => (
             <Select
               testID="create-brand"
@@ -92,9 +92,9 @@ export function CreateBaseStep(props: {
               }
             />
           )}
-        </FormRow>
+        </FormField>
 
-        <FormRow label="商品名" hint="必填，最多 255 个字符">
+        <FormField label="商品名" hint="必填，最多 255 个字符">
           <Input
             testID="create-name"
             value={props.name()}
@@ -103,9 +103,9 @@ export function CreateBaseStep(props: {
             placeholder="输入商品名"
             class="rounded-lg border border-border bg-background px-3 py-2.5 text-foreground placeholder:text-muted-foreground focus:border-primary"
           />
-        </FormRow>
+        </FormField>
 
-        <FormRow label="副标题" hint="可选，最多 255 个字符">
+        <FormField label="副标题" hint="可选，最多 255 个字符">
           <Input
             testID="create-subtitle"
             value={props.subtitle()}
@@ -114,9 +114,9 @@ export function CreateBaseStep(props: {
             placeholder="一句话卖点"
             class="rounded-lg border border-border bg-background px-3 py-2.5 text-foreground placeholder:text-muted-foreground focus:border-primary"
           />
-        </FormRow>
+        </FormField>
 
-        <FormRow label="描述" hint="可选">
+        <FormField label="描述" hint="可选">
           <Input
             testID="create-description"
             multiline
@@ -125,7 +125,7 @@ export function CreateBaseStep(props: {
             placeholder="介绍商品材质、功能、适用场景"
             class="min-h-[140px] rounded-lg border border-border bg-background px-3 py-2.5 text-foreground placeholder:text-muted-foreground focus:border-primary"
           />
-        </FormRow>
+        </FormField>
       </View>
     </View>
   );

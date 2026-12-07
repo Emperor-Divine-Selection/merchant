@@ -2,7 +2,7 @@ import { Text, View } from "nsh";
 import { Button, Input, Select } from "nsh/base";
 
 import type { MerchantBrandOption } from "../../api/types";
-import { FormRow } from "../forms/FormBits";
+import { FormField } from "../forms/FormBits";
 
 export function ProductEditForm(props: {
   name: () => string;
@@ -50,7 +50,7 @@ export function ProductEditForm(props: {
       </View>
 
       <View class="max-w-[720px] gap-4">
-        <FormRow label="商品名" hint="最多 255 个字符">
+        <FormField label="商品名" hint="最多 255 个字符">
           <Input
             testID="product-edit-name"
             value={props.name()}
@@ -60,9 +60,9 @@ export function ProductEditForm(props: {
             placeholder="输入商品名"
             class="rounded-lg border border-border bg-background px-3 py-2.5 text-foreground placeholder:text-muted-foreground focus:border-primary"
           />
-        </FormRow>
+        </FormField>
 
-        <FormRow label="副标题" hint="可选，最多 255 个字符">
+        <FormField label="副标题" hint="可选，最多 255 个字符">
           <Input
             testID="product-edit-subtitle"
             value={props.subtitle()}
@@ -72,9 +72,9 @@ export function ProductEditForm(props: {
             placeholder="一句话卖点"
             class="rounded-lg border border-border bg-background px-3 py-2.5 text-foreground placeholder:text-muted-foreground focus:border-primary"
           />
-        </FormRow>
+        </FormField>
 
-        <FormRow label="品牌" hint="可选，只显示启用中的品牌">
+        <FormField label="品牌" hint="可选，只显示启用中的品牌">
           {() => (
             <Select
               testID="product-edit-brand"
@@ -94,9 +94,9 @@ export function ProductEditForm(props: {
               }
             />
           )}
-        </FormRow>
+        </FormField>
 
-        <FormRow label="描述" hint="可选">
+        <FormField label="描述" hint="可选">
           <Input
             testID="product-edit-description"
             multiline
@@ -106,7 +106,7 @@ export function ProductEditForm(props: {
             placeholder="介绍商品材质、功能、适用场景"
             class="min-h-[140px] rounded-lg border border-border bg-background px-3 py-2.5 text-foreground placeholder:text-muted-foreground focus:border-primary"
           />
-        </FormRow>
+        </FormField>
 
         {() =>
           props.error() === null ? null : (
