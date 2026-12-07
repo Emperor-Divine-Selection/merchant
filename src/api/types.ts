@@ -197,3 +197,11 @@ export interface MerchantSkuCreateInput {
   price_cents: number;
   original_price_cents?: number;
 }
+
+export interface CategoryNode {
+  id: string;
+  name: string;
+  sort_order: number;
+  is_leaf: boolean;
+  children: CategoryNode[];
+}

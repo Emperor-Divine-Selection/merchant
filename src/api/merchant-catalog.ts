@@ -1,6 +1,7 @@
 import { API_PREFIX, request } from "./client";
 import type {
   CategoryAttribute,
+  CategoryNode,
   MerchantBrandOption,
   SpecGroupOption,
 } from "./types";
@@ -32,6 +33,15 @@ export async function listMerchantCategoryAttributes(
 export async function listMerchantSpecGroups(): Promise<SpecGroupOption[]> {
   const envelope = await request<SpecGroupOption[]>(
     `${API_PREFIX}/merchant/spec-groups`,
+  );
+
+  return envelope.data ?? [];
+}
+
+/** 有效类目树；只有叶子类目能用于创建商品。 */
+export async function listMerchantCategories(): Promise<CategoryNode[]> {
+  const envelope = await request<CategoryNode[]>(
+    `${API_PREFIX}/merchant/categories`,
   );
 
   return envelope.data ?? [];
