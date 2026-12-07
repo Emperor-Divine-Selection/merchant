@@ -5,6 +5,7 @@ import type { ProductSku } from "../../api/types";
 import { parsePriceToCents, priceInputValue } from "../../utils/format";
 import { FormField } from "../forms/FormBits";
 import type { SkuGroupChoice } from "./ProductSkuDialog";
+import { ProductSkuSpecPicker } from "./ProductSkuSpecPicker";
 
 export type SkuSubmitPayload = {
   skuCode: string;
@@ -162,49 +163,16 @@ export function ProductSkuForm(props: {
         }
 
         return (
-          <View class="gap-4">
-            <Each of={props.groups} key={(group) => group.id}>
-              {(group) => (
-                <FormField label={group().name}>
-                  {() => (
-                    <Select
-                      testID={`product-sku-spec-${group().id}`}
-                      value={specValues()[group().id] ?? ""}
-                      items={[
-                        { value: "", title: "请选择" },
-                        ...group().values.map((value) => ({
-                          value: value.id,
-                          title: value.value,
-                        })),
-                      ]}
-                      onChange={({ value }) =>
-                        specValues.update((map) => ({
-                          ...map,
-                          [group().id]: value ?? "",
-                        }))
-                      }
-                      popupClass="w-[320px] rounded-lg border border-border bg-popover p-1 shadow-lg"
-                      listClass="gap-0.5"
-                      itemClass="rounded-md px-2.5 py-2 text-xs text-muted-foreground hover:bg-muted selected:bg-muted selected:text-foreground"
-                      trigger={
-                        <View class="flex-row items-center justify-between rounded-lg border border-border bg-background px-3 py-2.5">
-                          <Text class="text-sm text-foreground">
-                            {group().values.find(
-                              (value) =>
-                                value.id === specValues()[group().id],
-                            )?.value ?? "请选择"}
-                          </Text>
-                          <Text class="text-[10px] text-muted-foreground">
-                            ▾
-                          </Text>
-                        </View>
-                      }
-                    />
-                  )}
-                </FormField>
-              )}
-            </Each>
-          </View>
+          <ProductSkuSpecPicker
+            groups={props.groups}
+            values={() => specValues()}
+            onChange={(groupId, valueId) =>
+              specValues.update((map) => ({
+                ...map,
+                [groupId]: valueId,
+              }))
+            }
+          />
         );
       }}
 

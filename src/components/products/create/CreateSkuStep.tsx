@@ -63,31 +63,49 @@ export function CreateSkuStep(props: {
                 规格组
               </Text>
               <View class="flex-row flex-wrap gap-2">
-                <Each of={props.groups()} key={(group) => group.id}>
-                  {(group) => (
-                    <View
-                      role="button"
-                      testID={`create-sku-group-${group().id}`}
-                      accessibilityLabel={`规格组：${group().name}`}
-                      onPress={() => props.onToggleGroup(group().id)}
-                      class={
-                        props.selectedGroupIds().includes(group().id)
-                          ? "rounded-full border border-primary/40 bg-primary/10 px-3 py-1.5"
-                          : "rounded-full border border-border px-3 py-1.5 hover:bg-muted active:bg-muted"
-                      }
-                    >
-                      <Text
-                        class={
-                          props.selectedGroupIds().includes(group().id)
-                            ? "text-xs text-primary"
-                            : "text-xs text-muted-foreground"
-                        }
+                {() => {
+                  const rows = props.groups().map((group) => ({
+                    group,
+                    selected: props.selectedGroupIds().includes(group.id),
+                  }));
+
+                  return (
+                    <View class="flex-row flex-wrap gap-2">
+                      <Each
+                        of={rows}
+                        key={(row) => `${row.group.id}:${row.selected}`}
                       >
-                        {group().name}
-                      </Text>
+                        {(row) => {
+                          const group = row().group;
+                          const selected = row().selected;
+                          return (
+                            <View
+                              role="button"
+                              testID={`create-sku-group-${group.id}`}
+                              accessibilityLabel={`规格组：${group.name}`}
+                              onPress={() => props.onToggleGroup(group.id)}
+                              class={
+                                selected
+                                  ? "rounded-full border border-primary/40 bg-primary/10 px-3 py-1.5"
+                                  : "rounded-full border border-border px-3 py-1.5 hover:bg-muted active:bg-muted"
+                              }
+                            >
+                              <Text
+                                class={
+                                  selected
+                                    ? "text-xs text-primary"
+                                    : "text-xs text-muted-foreground"
+                                }
+                              >
+                                {group.name}
+                              </Text>
+                            </View>
+                          );
+                        }}
+                      </Each>
                     </View>
-                  )}
-                </Each>
+                  );
+                }}
               </View>
             </View>
 
@@ -96,7 +114,17 @@ export function CreateSkuStep(props: {
                 .groups()
                 .filter((group) =>
                   props.selectedGroupIds().includes(group.id),
-                );
+                )
+                .map((group) => ({
+                  ...group,
+                  values: group.values.map((value) => ({
+                    ...value,
+                    checked: (props.selectedValues()[group.id] ?? []).includes(
+                      value.id,
+                    ),
+                  })),
+                }));
+
               if (selected.length === 0) {
                 return (
                   <Text class="text-xs text-muted-foreground">
@@ -116,41 +144,38 @@ export function CreateSkuStep(props: {
                         <View class="flex-row flex-wrap gap-2">
                           <Each
                             of={group().values}
-                            key={(value) => value.id}
+                            key={(value) =>
+                              `${value.id}:${value.checked}`
+                            }
                           >
-                            {(value) => {
-                              const checked = () =>
-                                (props.selectedValues()[group().id] ?? [])
-                                  .includes(value().id);
-                              return (
-                                <View
-                                  role="button"
-                                  testID={`create-sku-value-${group().id}-${value().id}`}
-                                  accessibilityLabel={`${group().name}：${value().value}`}
-                                  onPress={() =>
-                                    props.onToggleValue(
-                                      group().id,
-                                      value().id,
-                                    )
-                                  }
+                            {(value) => (
+                              <View
+                                role="button"
+                                testID={`create-sku-value-${group().id}-${value().id}`}
+                                accessibilityLabel={`${group().name}：${value().value}`}
+                                onPress={() =>
+                                  props.onToggleValue(
+                                    group().id,
+                                    value().id,
+                                  )
+                                }
+                                class={
+                                  value().checked
+                                    ? "rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1.5"
+                                    : "rounded-md border border-border px-2.5 py-1.5 hover:bg-muted active:bg-muted"
+                                }
+                              >
+                                <Text
                                   class={
-                                    checked()
-                                      ? "rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1.5"
-                                      : "rounded-md border border-border px-2.5 py-1.5 hover:bg-muted active:bg-muted"
+                                    value().checked
+                                      ? "text-xs text-primary"
+                                      : "text-xs text-muted-foreground"
                                   }
                                 >
-                                  <Text
-                                    class={
-                                      checked()
-                                        ? "text-xs text-primary"
-                                        : "text-xs text-muted-foreground"
-                                    }
-                                  >
-                                    {value().value}
-                                  </Text>
-                                </View>
-                              );
-                            }}
+                                  {value().value}
+                                </Text>
+                              </View>
+                            )}
                           </Each>
                         </View>
                       </View>
