@@ -563,6 +563,7 @@ test("edits product info and images", async () => {
   expect(app.value("id:product-attribute-attr-1")).toBe("6.1 英寸");
   await app.clear("id:product-attribute-attr-1");
   await app.type("id:product-attribute-attr-1", "6.7 英寸");
+  expect(app.value("id:product-attribute-attr-1")).toBe("6.7 英寸");
   await app.press("id:product-attributes-save");
   await app.waitFor("text:商品参数已更新");
   expect(lastAttributes).toEqual([
@@ -807,6 +808,118 @@ test("opens product create wizard and starts with base info", async () => {
   await app.press("id:create-next");
   await app.waitFor("text:商品图集");
   expect(app.texts()).toContain("还没有商品图，先上传一张");
+});
+
+test("updates the attribute select trigger after choosing", async () => {
+  const productId = "0193a000-0000-7000-8000-000000000013";
+
+  const summary = {
+    id: productId,
+    name: "测试商品",
+    subtitle: "",
+    status: "draft",
+    archived: false,
+    cover_image_url: "",
+    min_price_cents: 0,
+    max_price_cents: 0,
+    sku_count: 0,
+    created_at: "2026-12-01T00:00:00Z",
+    updated_at: "2026-12-01T00:00:00Z",
+  };
+
+  const detailData = {
+    id: productId,
+    shop_id: "0193a000-0000-7000-8000-000000000002",
+    category: { id: "cat-1", name: "手机" },
+    brand: null,
+    name: "测试商品",
+    subtitle: "",
+    description: "",
+    status: "draft",
+    archived: false,
+    forced_off_shelf: false,
+    forced_off_shelf_reason: "",
+    forced_off_shelf_at: "",
+    forced_off_shelf_by: "",
+    images: [],
+    skus: [],
+    attributes: [
+      {
+        attribute_id: "attr-color",
+        name: "颜色",
+        input_type: "select",
+        value: "黑",
+      },
+    ],
+    created_at: "2026-12-01T00:00:00Z",
+    updated_at: "2026-12-01T00:00:00Z",
+  };
+
+  const app = await open("./App.tsx", {
+    platform: "web",
+    width: 1280,
+    height: 800,
+    network: {
+      "GET */api/merchant/auth/me": {
+        status: 200,
+        body: envelope(0, "ok", { ...merchant, permissions: ["*"] }),
+      },
+      "GET */api/merchant/products?*": {
+        status: 200,
+        body: envelope(
+          0,
+          "ok",
+          { items: [summary] },
+          { total: 1, page: 1, page_size: 20 },
+        ),
+      },
+      "GET */api/merchant/brands*": {
+        status: 200,
+        body: envelope(0, "ok", []),
+      },
+      "GET */api/merchant/spec-groups": {
+        status: 200,
+        body: envelope(0, "ok", []),
+      },
+      "GET */api/merchant/categories/cat-1/attributes": {
+        status: 200,
+        body: envelope(0, "ok", [
+          {
+            id: "attr-color",
+            name: "颜色",
+            input_type: "select",
+            is_required: false,
+            sort_order: 0,
+            options: [
+              { id: "opt-black", value: "黑", sort_order: 0 },
+              { id: "opt-white", value: "白", sort_order: 1 },
+            ],
+          },
+        ]),
+      },
+      [`GET */api/merchant/products/${productId}`]: {
+        status: 200,
+        body: envelope(0, "ok", detailData),
+      },
+    },
+  });
+
+  await app.waitFor("id:sidebar-products");
+  await app.press("id:sidebar-products");
+  await app.waitFor("text:测试商品");
+  await app.press("text:测试商品");
+  await app.waitFor("id:product-edit");
+  await app.press("id:product-edit");
+
+  await app.waitFor("id:product-attribute-attr-color");
+  expect(app.texts()).toContain("黑");
+
+  await app.press("id:product-attribute-trigger-attr-color");
+  await app.press("text:白");
+
+  await app.wait(200);
+  expect(app.texts()).toContain("白");
+  expect(app.shows("text:黑")).toBe(false);
 });
 
 test("logs in, shows the shop, and logs out", async () => {
