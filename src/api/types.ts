@@ -267,6 +267,36 @@ export interface UpdateMerchantRoleInput {
   permissions?: string[];
 }
 
+export interface MerchantAuditLog {
+  id: string;
+  scope: string;
+  shop_id: string;
+  actor_id: string;
+  action: string;
+  target_type: string;
+  target_id: string;
+  detail: Record<string, unknown>;
+  ip: string;
+  user_agent: string;
+  created_at: string;
+}
+
+export interface MerchantAuditLogList {
+  items: MerchantAuditLog[];
+  meta: Meta;
+}
+
+export interface ListMerchantAuditLogsQuery {
+  action?: string;
+  actor_id?: string;
+  target_type?: string;
+  target_id?: string;
+  from?: string;
+  to?: string;
+  page?: number;
+  page_size?: number;
+}
+
 export interface CategoryNode {
   id: string;
   name: string;
