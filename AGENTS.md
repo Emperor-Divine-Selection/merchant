@@ -12,7 +12,8 @@
 - 后端最新：runeshop `bcb17c2`（2026-12-07）。商户认证、店铺资料、商品全链路、字典读取、员工 / 角色组、审计查询都已就绪。
 - `must_change_password = true` 的账号登录后先进入强制改密页，不再卡在业务接口的 `1008`。
 - 账号资料页已通：昵称、头像上传/移除、主动改密；侧栏底部账号区进入。
-- 下一刀：店铺资料（简介 + logo），然后商品管理。
+- 店铺资料页已通：店铺信息、状态、简介编辑、logo 上传；侧栏入口按 `shop.profile.view` 过滤。
+- 下一刀：商品列表（状态 / 归档 / 关键词筛选 / 分页），然后商品创建与 SKU。
 - 交易域（库存 / 订单）后端尚未开始，前端不要提前做。
 
 ## 1. 定位与边界
@@ -317,7 +318,7 @@ type Api<T> = {
 
 | 方法 | gateway 路径 | 说明 |
 |---|---|---|
-| GET | `/merchant/products?status=&archived=&page=&page_size=` | 本店商品列表 + 价格区间 / SKU 数 / 封面 |
+| GET | `/merchant/products?status=&archived=&keyword=&page=&page_size=` | 本店商品列表 + 价格区间 / SKU 数 / 封面；`keyword` 匹配商品名 / 副标题 / SKU 编码 |
 | GET | `/merchant/products/{id}` | 商品详情：图集 / SKU / 参数 / 类目 / 品牌 |
 | POST | `/merchant/products/images` | 原始图片字节，≤5 MB；返回 `{image_key, image_url}` |
 | POST | `/merchant/products` | 创建商品：图片 + SKU + 参数一个事务；固定 `draft` |
@@ -337,7 +338,7 @@ type Api<T> = {
 
 | 方法 | gateway 路径 | 说明 |
 |---|---|---|
-| GET | `/merchant/staff?page=&page_size=` | 本店员工列表 |
+| GET | `/merchant/staff?status=&keyword=&page=&page_size=` | 本店员工列表；`status=pending\|active\|disabled`，`keyword` 匹配用户名 / 邮箱 / 昵称 |
 | POST | `/merchant/staff` | `{username, email, password, role_id}`；只能绑本店自建组 |
 | PATCH | `/merchant/staff/{id}` | `{role_id}`；换组立即生效 |
 | POST | `/merchant/staff/{id}/disable` / `enable` | 停用 / 启用；停用踢旧 session |
@@ -585,7 +586,7 @@ import { Moon } from "nsh-icon-tabler";
 - [x] 壳对齐 + Toast / 统一错误文案 / 头像组件
 - [x] 强制改密页：`must_change_password = true` / 业务接口 `1008` → 只显示改密
 - [x] 账号资料：昵称 / 头像 / 主动改密
-- [ ] 店铺资料：简介 + logo
+- [x] 店铺资料：简介 + logo
 - [ ] 商品列表（状态 / 归档筛选 / 分页）
 - [ ] 商品创建 / 编辑（图集 + 参数 + SKU）
 - [ ] 上下架 / 归档 / 恢复
