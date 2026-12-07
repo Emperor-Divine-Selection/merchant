@@ -3,7 +3,6 @@ import { Button } from "nsh/base";
 
 import { ApiError } from "../api/client";
 import {
-  changeMerchantPassword,
   deleteMerchantAvatar,
   updateMerchantNickname,
   uploadMerchantAvatar,
@@ -42,12 +41,6 @@ export function Account() {
 
   const profileSaving = signal(false);
   const profileError = signal<string | null>(null);
-
-  const oldPassword = signal("");
-  const newPassword = signal("");
-  const confirmPassword = signal("");
-  const passwordSaving = signal(false);
-  const passwordError = signal<string | null>(null);
 
   const user = () => auth.currentUser();
 
@@ -154,68 +147,6 @@ export function Account() {
     }
   }
 
-  async function savePassword() {
-    if (passwordSaving()) {
-      return;
-    }
-
-    const oldValue = oldPassword();
-    const newValue = newPassword();
-
-    if (!oldValue || !newValue || !confirmPassword()) {
-      passwordError.set("请完整填写三个密码字段");
-      return;
-    }
-    if (charCount(newValue) < 8) {
-      passwordError.set("新密码至少 8 个字符");
-      return;
-    }
-    if (charCount(newValue) > 128) {
-      passwordError.set("新密码最多 128 个字符");
-      return;
-    }
-    if (newValue === oldValue) {
-      passwordError.set("新密码不能和当前密码相同");
-      return;
-    }
-    if (newValue !== confirmPassword()) {
-      passwordError.set("两次输入的新密码不一致");
-      return;
-    }
-
-    passwordSaving.set(true);
-    passwordError.set(null);
-
-    try {
-      await changeMerchantPassword(oldValue, newValue);
-      toast.success("密码已修改", "所有设备已退出登录，请用新密码重新登录");
-
-      try {
-        await auth.signOut();
-      } catch {
-        // signOut 的 finally 已经清掉本地状态
-      }
-    } catch (failure) {
-      if (failure instanceof ApiError && failure.code === 1006) {
-        passwordError.set("密码已在其他设备修改，请重新登录");
-        auth.refresh();
-      } else {
-        passwordError.set(
-          apiErrorMessage(failure, "修改密码失败", {
-            1001: "当前密码不正确",
-            1003: "新密码不合法，请检查长度和是否与旧密码相同",
-            1007: "尝试次数过多，请 15 分钟后再试",
-          }),
-        );
-        if (failure instanceof ApiError && failure.code === 1002) {
-          auth.refresh();
-        }
-      }
-    } finally {
-      passwordSaving.set(false);
-    }
-  }
-
   return (
     <View class="w-full flex-1 gap-5 bg-background p-6">
       <View class="gap-1">
@@ -318,17 +249,7 @@ export function Account() {
                     onSave={saveProfile}
                   />
                 ) : (
-                  <SecurityPanel
-                    oldPassword={oldPassword}
-                    newPassword={newPassword}
-                    confirmPassword={confirmPassword}
-                    onOldPasswordChange={oldPassword.set}
-                    onNewPasswordChange={newPassword.set}
-                    onConfirmPasswordChange={confirmPassword.set}
-                    saving={passwordSaving}
-                    error={passwordError}
-                    onSave={savePassword}
-                  />
+                  <SecurityPanel />
                 )
               }
             </View>

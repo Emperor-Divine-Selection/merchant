@@ -1,19 +1,71 @@
-import { Text, View } from "nsh";
+import { signal, Text, View } from "nsh";
 import { Button, Input } from "nsh/base";
 
+import { ApiError } from "../../api/client";
+import { changeMerchantPassword } from "../../api/merchant-auth";
+import { auth } from "../../stores/auth";
+import { toast } from "../../stores/toast";
+import { apiErrorMessage } from "../../utils/api-error";
+import { passwordChangeProblem } from "../../utils/password";
 import { FormRow } from "../forms/FormBits";
 
-export function SecurityPanel(props: {
-  oldPassword: () => string;
-  newPassword: () => string;
-  confirmPassword: () => string;
-  onOldPasswordChange: (value: string) => void;
-  onNewPasswordChange: (value: string) => void;
-  onConfirmPasswordChange: (value: string) => void;
-  saving: () => boolean;
-  error: () => string | null;
-  onSave: () => void;
-}) {
+export function SecurityPanel() {
+  const oldPassword = signal("");
+  const newPassword = signal("");
+  const confirmPassword = signal("");
+  const saving = signal(false);
+  const error = signal<string | null>(null);
+
+  async function save() {
+    if (saving()) {
+      return;
+    }
+
+    const oldValue = oldPassword();
+    const newValue = newPassword();
+    const problem = passwordChangeProblem(
+      oldValue,
+      newValue,
+      confirmPassword(),
+    );
+    if (problem !== null) {
+      error.set(problem);
+      return;
+    }
+
+    saving.set(true);
+    error.set(null);
+
+    try {
+      await changeMerchantPassword(oldValue, newValue);
+      toast.success("密码已修改", "所有设备已退出登录，请用新密码重新登录");
+
+      try {
+        await auth.signOut();
+      } catch {
+        // signOut 的 finally 已经清掉本地状态
+      }
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.code === 1006) {
+        error.set("密码已在其他设备修改，请重新登录");
+        auth.refresh();
+      } else {
+        error.set(
+          apiErrorMessage(failure, "修改密码失败", {
+            1001: "当前密码不正确",
+            1003: "新密码不合法，请检查长度和是否与旧密码相同",
+            1007: "尝试次数过多，请 15 分钟后再试",
+          }),
+        );
+        if (failure instanceof ApiError && failure.code === 1002) {
+          auth.refresh();
+        }
+      }
+    } finally {
+      saving.set(false);
+    }
+  }
+
   return (
     <View class="gap-6 p-6">
       <View class="gap-0.5">
@@ -28,8 +80,8 @@ export function SecurityPanel(props: {
           <FormRow label="当前密码">
             <Input
               testID="account-old-password"
-              value={props.oldPassword()}
-              onChange={({ value }) => props.onOldPasswordChange(value)}
+              value={oldPassword()}
+              onChange={({ value }) => oldPassword.set(value)}
               masked
               autoComplete="current-password"
               placeholder="输入当前密码"
@@ -40,8 +92,8 @@ export function SecurityPanel(props: {
           <FormRow label="新密码" hint="8–128 个字符">
             <Input
               testID="account-new-password"
-              value={props.newPassword()}
-              onChange={({ value }) => props.onNewPasswordChange(value)}
+              value={newPassword()}
+              onChange={({ value }) => newPassword.set(value)}
               masked
               autoComplete="new-password"
               placeholder="输入新密码"
@@ -52,8 +104,8 @@ export function SecurityPanel(props: {
           <FormRow label="确认新密码">
             <Input
               testID="account-confirm-password"
-              value={props.confirmPassword()}
-              onChange={({ value }) => props.onConfirmPasswordChange(value)}
+              value={confirmPassword()}
+              onChange={({ value }) => confirmPassword.set(value)}
               masked
               autoComplete="new-password"
               placeholder="再输入一次新密码"
@@ -62,8 +114,8 @@ export function SecurityPanel(props: {
           </FormRow>
 
           {() =>
-            props.error() === null ? null : (
-              <Text class="text-xs text-destructive">{props.error()}</Text>
+            error() === null ? null : (
+              <Text class="text-xs text-destructive">{error()}</Text>
             )
           }
         </View>
@@ -90,13 +142,13 @@ export function SecurityPanel(props: {
         </Text>
         <Button
           testID="account-save-password"
-          onPress={props.onSave}
-          disabled={props.saving()}
-          busy={props.saving()}
+          onPress={save}
+          disabled={saving()}
+          busy={saving()}
           class="rounded-md bg-primary px-4 py-2 hover:bg-primary/90 active:bg-primary/90 disabled:opacity-40"
         >
           <Text class="text-xs font-semibold text-primary-foreground">
-            {props.saving() ? "修改中…" : "修改密码"}
+            {saving() ? "修改中…" : "修改密码"}
           </Text>
         </Button>
       </View>

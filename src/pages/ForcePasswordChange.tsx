@@ -10,11 +10,7 @@ import { auth } from "../stores/auth";
 import { theme } from "../stores/theme";
 import { toast } from "../stores/toast";
 import { apiErrorMessage } from "../utils/api-error";
-
-/** 后端按 Unicode 字符计数，不用 JS 的 UTF-16 length。 */
-function charCount(value: string): number {
-  return Array.from(value).length;
-}
+import { passwordChangeProblem } from "../utils/password";
 
 export function ForcePasswordChange() {
   const user = auth.currentUser();
@@ -31,25 +27,13 @@ export function ForcePasswordChange() {
 
     const oldValue = oldPassword();
     const newValue = newPassword();
-
-    if (!oldValue || !newValue || !confirmPassword()) {
-      error.set("请完整填写三个密码字段");
-      return;
-    }
-    if (charCount(newValue) < 8) {
-      error.set("新密码至少 8 个字符");
-      return;
-    }
-    if (charCount(newValue) > 128) {
-      error.set("新密码最多 128 个字符");
-      return;
-    }
-    if (newValue === oldValue) {
-      error.set("新密码不能和当前密码相同");
-      return;
-    }
-    if (newValue !== confirmPassword()) {
-      error.set("两次输入的新密码不一致");
+    const problem = passwordChangeProblem(
+      oldValue,
+      newValue,
+      confirmPassword(),
+    );
+    if (problem !== null) {
+      error.set(problem);
       return;
     }
 
