@@ -19,7 +19,7 @@ export class ApiError extends Error {
 }
 
 type RequestOptions = {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   /** JSON 请求体；和 rawBody 二选一 */
   body?: unknown;
   /** 原始字节请求体（头像上传） */

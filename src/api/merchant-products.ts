@@ -2,7 +2,9 @@ import { ApiError, API_PREFIX, request } from "./client";
 import type {
   ListMerchantProductsQuery,
   MerchantProductDetail,
+  MerchantProductImageInput,
   MerchantProductList,
+  MerchantProductUpdateInput,
 } from "./types";
 
 function buildQuery(query: ListMerchantProductsQuery): string {
@@ -86,4 +88,64 @@ export async function restoreMerchantProduct(
     `${API_PREFIX}/merchant/products/${productId}/restore`,
     { method: "POST" },
   );
+}
+
+export async function updateMerchantProduct(
+  productId: string,
+  input: MerchantProductUpdateInput,
+): Promise<MerchantProductDetail> {
+  const envelope = await request<MerchantProductDetail>(
+    `${API_PREFIX}/merchant/products/${productId}`,
+    {
+      method: "PATCH",
+      body: input,
+    },
+  );
+
+  if (envelope.data === null) {
+    throw new ApiError(5000, "更新成功但没有返回商品详情");
+  }
+
+  return envelope.data;
+}
+
+/** 上传商品图：原始图片字节，返回 key 和公开 URL。 */
+export async function uploadMerchantProductImage(
+  file: File,
+): Promise<{ image_key: string; image_url: string }> {
+  const bytes = await file.arrayBuffer();
+
+  const envelope = await request<{ image_key: string; image_url: string }>(
+    `${API_PREFIX}/merchant/products/images`,
+    {
+      method: "POST",
+      rawBody: bytes,
+      contentType: file.type || "application/octet-stream",
+    },
+  );
+
+  if (envelope.data === null) {
+    throw new ApiError(5000, "上传成功但没有返回图片地址");
+  }
+
+  return envelope.data;
+}
+
+export async function replaceMerchantProductImages(
+  productId: string,
+  images: MerchantProductImageInput[],
+): Promise<MerchantProductDetail> {
+  const envelope = await request<MerchantProductDetail>(
+    `${API_PREFIX}/merchant/products/${productId}/images`,
+    {
+      method: "PUT",
+      body: { images },
+    },
+  );
+
+  if (envelope.data === null) {
+    throw new ApiError(5000, "更新成功但没有返回商品详情");
+  }
+
+  return envelope.data;
 }

@@ -126,3 +126,23 @@ export interface MerchantProductDetail {
   created_at: string;
   updated_at: string;
 }
+
+export interface MerchantBrandOption {
+  id: string;
+  name: string;
+  logo_url: string;
+  sort_order: number;
+}
+
+export interface MerchantProductUpdateInput {
+  name?: string;
+  subtitle?: string;
+  description?: string;
+  brand_id?: string;
+}
+
+export interface MerchantProductImageInput {
+  image_key: string;
+  sort_order: number;
+  is_cover: boolean;
+}
