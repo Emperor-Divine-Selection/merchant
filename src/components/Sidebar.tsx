@@ -1,10 +1,16 @@
 import { Text, View } from "nsh";
 import { Button, Tooltip } from "nsh/base";
 import { Icon } from "nsh-icon";
-import { LayoutDashboard, Logout } from "nsh-icon-tabler";
+import { Logout } from "nsh-icon-tabler";
 
 import type { MerchantMe } from "../api/types";
+import {
+  NAV_GROUPS,
+  type NavGroup,
+  type NavItem,
+} from "../router/navigation";
 import type { Route } from "../router/routes";
+import { auth } from "../stores/auth";
 import { displayName, roleLabel } from "../utils/merchant";
 import { EntityAvatar } from "./EntityAvatar";
 
@@ -12,10 +18,31 @@ export function Sidebar(props: {
   active: Route["name"];
   user: () => MerchantMe | null;
   signingOut: boolean;
-  onHome: () => void;
+  onNavigate: (route: Route) => void;
   onOpenAccount: () => void;
   onSignOut: () => void;
 }) {
+  function isActive(item: NavItem): boolean {
+    return props.active === item.route.name;
+  }
+
+  function itemClass(item: NavItem): string {
+    return isActive(item)
+      ? "flex-row items-center gap-2.5 rounded-lg bg-muted px-2.5 py-2.5"
+      : "flex-row items-center gap-2.5 rounded-lg px-2.5 py-2.5 hover:bg-muted/60 active:bg-muted";
+  }
+
+  function visibleGroups(): NavGroup[] {
+    return NAV_GROUPS.map((group) => ({
+      ...group,
+      items: group.items.filter(
+        (item) =>
+          item.permission === undefined ||
+          auth.hasPermission(item.permission),
+      ),
+    })).filter((group) => group.items.length > 0);
+  }
+
   return (
     <View class="w-[232px] shrink-0 flex-col border-r border-border bg-card">
       <View class="h-16 justify-center border-b border-border px-4">
@@ -30,40 +57,46 @@ export function Sidebar(props: {
       </View>
 
       <View class="flex-1 gap-5 p-3">
-        <View class="gap-1">
-          <Text class="px-2.5 pb-1 text-[10px] tracking-[0.2em] text-muted-foreground">
-            店铺
-          </Text>
-          <View
-            role="button"
-            accessibilityLabel="店铺概览"
-            onPress={props.onHome}
-            class={
-              props.active === "dashboard"
-                ? "flex-row items-center gap-2.5 rounded-lg bg-muted px-2.5 py-2.5"
-                : "flex-row items-center gap-2.5 rounded-lg px-2.5 py-2.5 hover:bg-muted/60 active:bg-muted"
-            }
-          >
-            <Icon
-              icon={LayoutDashboard}
-              size={16}
-              class={
-                props.active === "dashboard"
-                  ? "text-primary"
-                  : "text-muted-foreground"
-              }
-            />
-            <Text
-              class={
-                props.active === "dashboard"
-                  ? "text-sm font-medium text-foreground"
-                  : "text-sm text-muted-foreground"
-              }
-            >
-              店铺概览
-            </Text>
-          </View>
-        </View>
+        <Each of={visibleGroups()} key={(group) => group.key}>
+          {(group) => (
+            <View class="gap-1">
+              <Text class="px-2.5 pb-1 text-[10px] tracking-[0.2em] text-muted-foreground">
+                {group().label}
+              </Text>
+
+              <Each of={group().items} key={(item) => item.key}>
+                {(item) => (
+                  <View
+                    role="button"
+                    testID={`sidebar-${item().key}`}
+                    accessibilityLabel={item().label}
+                    onPress={() => props.onNavigate(item().route)}
+                    class={itemClass(item())}
+                  >
+                    <Icon
+                      icon={item().icon}
+                      size={16}
+                      class={
+                        isActive(item())
+                          ? "text-primary"
+                          : "text-muted-foreground"
+                      }
+                    />
+                    <Text
+                      class={
+                        isActive(item())
+                          ? "text-sm font-medium text-foreground"
+                          : "text-sm text-muted-foreground"
+                      }
+                    >
+                      {item().label}
+                    </Text>
+                  </View>
+                )}
+              </Each>
+            </View>
+          )}
+        </Each>
       </View>
 
       <View class="border-t border-border p-3">

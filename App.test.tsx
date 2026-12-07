@@ -156,6 +156,58 @@ test("opens account and updates nickname", async () => {
   expect(app.shows("id:account-nickname")).toBe(true);
 });
 
+test("shows and edits shop description", async () => {
+  let description = "旧简介";
+
+  const shop = {
+    id: "0193a000-0000-7000-8000-000000000002",
+    name: "测试店铺",
+    description,
+    logo_url: "",
+    status: "active",
+    created_at: "2026-12-01T00:00:00Z",
+    updated_at: "2026-12-01T00:00:00Z",
+  };
+
+  const app = await open("./App.tsx", {
+    platform: "web",
+    width: 1280,
+    height: 800,
+    network: {
+      "GET */api/merchant/auth/me": {
+        status: 200,
+        body: envelope(0, "ok", { ...merchant, permissions: ["*"] }),
+      },
+      "GET */api/merchant/shop": () => ({
+        status: 200,
+        body: envelope(0, "ok", { ...shop, description }),
+      }),
+      "PATCH */api/merchant/shop": (request: StubRequest) => {
+        const body = JSON.parse(request.body ?? "{}") as {
+          description?: string;
+        };
+        description = body.description ?? description;
+        return {
+          status: 200,
+          body: envelope(0, "ok", { ...shop, description }),
+        };
+      },
+    },
+  });
+
+  await app.waitFor("id:sidebar-shop");
+  await app.press("id:sidebar-shop");
+  await app.waitFor("text:店铺资料");
+  await app.waitUntil(() => app.value("id:shop-description") === "旧简介");
+
+  await app.clear("id:shop-description");
+  await app.type("id:shop-description", "新的店铺简介");
+  await app.press("id:shop-save-description");
+
+  await app.waitFor("text:店铺资料已更新");
+  expect(app.value("id:shop-description")).toBe("新的店铺简介");
+});
+
 test("logs in, shows the shop, and logs out", async () => {
   let loggedIn = false;
 

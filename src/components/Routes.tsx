@@ -2,6 +2,7 @@ import { NavPage, NavStack, type NavStackState } from "nsh/base";
 
 import { Account } from "../pages/Account";
 import { Dashboard } from "../pages/Dashboard";
+import { Shop } from "../pages/Shop";
 import type { Route } from "../router/routes";
 
 export function Routes(props: { nav: NavStackState<Route> }) {
@@ -12,6 +13,14 @@ export function Routes(props: { nav: NavStackState<Route> }) {
           return (
             <NavPage class="flex-1" animation="none">
               <Account />
+            </NavPage>
+          );
+        }
+
+        if (route.name === "shop") {
+          return (
+            <NavPage class="flex-1" animation="none">
+              <Shop />
             </NavPage>
           );
         }

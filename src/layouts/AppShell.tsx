@@ -4,6 +4,7 @@ import { createNavStack, type NavStackState } from "nsh/base";
 import { Routes } from "../components/Routes";
 import { Sidebar } from "../components/Sidebar";
 import { TopBar } from "../components/TopBar";
+import { groupForRoute } from "../router/navigation";
 import {
   createInitialRoutes,
   routeTitle,
@@ -52,7 +53,7 @@ export function AppShell() {
         active={currentRoute(nav)?.name ?? "dashboard"}
         user={user}
         signingOut={signingOut()}
-        onHome={() => nav.popToRoot()}
+        onNavigate={(route) => nav.setRoutes([route])}
         onOpenAccount={openAccount}
         onSignOut={signOut}
       />
@@ -60,7 +61,7 @@ export function AppShell() {
       <View class="flex-1">
         <TopBar
           title={currentTitle(nav)}
-          groupLabel="店铺"
+          groupLabel={groupForRoute(currentRoute(nav))?.label}
           canGoBack={nav.routes().length > 1}
           onBack={() => nav.pop()}
         />
