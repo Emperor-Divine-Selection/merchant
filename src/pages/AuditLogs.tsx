@@ -131,13 +131,17 @@ export function AuditLogs() {
     actorId === selfId ? "本人" : (staffNames().get(actorId) ?? "其他账号");
 
   const targetLabel = (log: MerchantAuditLog): string => {
-    const base = auditTargetLabel(log.target_type) || "—";
-    const name =
-      log.target_type === "merchant_staff"
-        ? staffNames().get(log.target_id)
-        : log.target_type === "merchant_role"
-          ? roleNames().get(log.target_id)
-          : undefined;
+    const staffTarget =
+      log.target_type === "merchant_staff" ||
+      (log.target_type === "merchant" && staffNames().has(log.target_id));
+    const base = staffTarget
+      ? "员工"
+      : auditTargetLabel(log.target_type) || "—";
+    const name = staffTarget
+      ? staffNames().get(log.target_id)
+      : log.target_type === "merchant_role"
+        ? roleNames().get(log.target_id)
+        : undefined;
     return name === undefined ? base : `${base} · ${name}`;
   };
 

@@ -1248,7 +1248,7 @@ test("views and filters audit logs", async () => {
     shop_id: "shop-1",
     actor_id: merchant.id,
     action: "merchant.staff.created",
-    target_type: "merchant_staff",
+    target_type: "merchant",
     target_id: "0193a000-0000-7000-8000-000000000099",
     detail: { username: "小李", role_id: "role-1" },
     ip: "10.0.0.8",
