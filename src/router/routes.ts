@@ -16,7 +16,7 @@ export function createInitialRoutes(): Route[] {
 
 export function routeTitle(route: Route): string {
   if (route.name === "account") {
-    return "账号资料";
+    return "个人中心";
   }
   if (route.name === "shop") {
     return "店铺资料";
