@@ -8,7 +8,8 @@
 
 - 前端已完成：设密页、登录页、`/me` 认证门、强制改密页、Dashboard（店铺 + 账号 + 权限）、侧栏 / NavStack 路由壳、明暗主题。
 - 壳已对齐 operator：232px 侧栏、64px 顶栏、侧栏账号区、Toast、统一错误文案、头像组件。
-- 已接认证接口：setup-password / login / me / logout / password；其余业务接口还没接。
+- 已接认证接口：setup-password / login / me / logout / password。
+- UI 已按 operator 对齐：232 / 64 壳尺寸、48 行高、520 / 720 / 420 弹窗、所有模态框右上角 X。
 - 后端最新：runeshop `bcb17c2`（2026-12-07）。商户认证、店铺资料、商品全链路、字典读取、员工 / 角色组、审计查询都已就绪。
 - `must_change_password = true` 的账号登录后先进入强制改密页，不再卡在业务接口的 `1008`。
 - 账号资料页已通：昵称、头像上传/移除、主动改密；侧栏底部账号区进入。
@@ -83,10 +84,10 @@ border-border   text-primary   text-destructive
 
 ### 布局
 
-当前 operator 的硬尺寸：
+当前 operator 的硬尺寸（merchant 已对齐）：
 
-- 侧栏 **232px**；当前 merchant 是 220px，需要对齐。
-- 顶栏 **64px**；当前 merchant 是 56px，需要对齐。
+- 侧栏 **232px**。
+- 顶栏 **64px**。
 - 内容区 `p-6`，页面根容器用 `w-full flex-1 bg-background`；不要用 `max-w` 把后台页面收窄。
 - 页面头部统一三层：
   - eyebrow：10px，uppercase，tracking 0.3em，muted
@@ -135,6 +136,7 @@ border-border   text-primary   text-destructive
 - 不要缩放、不要上下位移；退场约 200ms 后再卸载。
 - 同一时间只开一个弹窗。
 - 破坏性操作优先在详情底部内联确认，不要随便再叠一层弹窗。
+- 所有模态框右上角必须有 X；表单 / 确认框统一用 `DialogHeader`，详情用各自 header 的关闭按钮。
 - 提交中禁用 Esc 和点遮罩关闭。
 
 ### Toast
