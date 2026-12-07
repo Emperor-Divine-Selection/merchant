@@ -24,3 +24,13 @@ export interface MerchantMe {
   permissions: string[];
   must_change_password: boolean;
 }
+
+export interface MerchantShop {
+  id: string;
+  name: string;
+  description: string;
+  logo_url: string;
+  status: "active" | "frozen" | "unspecified";
+  created_at: string;
+  updated_at: string;
+}
