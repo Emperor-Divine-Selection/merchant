@@ -1,7 +1,6 @@
 import { signal, View } from "nsh";
 import { createNavStack, type NavStackState } from "nsh/base";
 
-import type { MerchantMe } from "../api/types";
 import { Routes } from "../components/Routes";
 import { Sidebar } from "../components/Sidebar";
 import { TopBar } from "../components/TopBar";
@@ -12,15 +11,20 @@ import {
 } from "../router/routes";
 import { auth } from "../stores/auth";
 
-function currentTitle(nav: NavStackState<Route>): string {
+function currentRoute(nav: NavStackState<Route>): Route | undefined {
   const routes = nav.routes();
-  const top = routes[routes.length - 1];
-  return top ? routeTitle(top) : "";
+  return routes[routes.length - 1];
 }
 
-export function AppShell(props: { user: MerchantMe }) {
+function currentTitle(nav: NavStackState<Route>): string {
+  const route = currentRoute(nav);
+  return route ? routeTitle(route) : "";
+}
+
+export function AppShell() {
   const nav = createNavStack<Route>(createInitialRoutes());
   const signingOut = signal(false);
+  const user = () => auth.currentUser();
 
   async function signOut() {
     if (signingOut()) {
@@ -35,12 +39,21 @@ export function AppShell(props: { user: MerchantMe }) {
     }
   }
 
+  function openAccount() {
+    if (currentRoute(nav)?.name === "account") {
+      return;
+    }
+    nav.push({ name: "account" });
+  }
+
   return (
     <View class="flex-1 flex-row bg-background">
       <Sidebar
-        user={props.user}
+        active={currentRoute(nav)?.name ?? "dashboard"}
+        user={user}
         signingOut={signingOut()}
         onHome={() => nav.popToRoot()}
+        onOpenAccount={openAccount}
         onSignOut={signOut}
       />
 
@@ -52,7 +65,7 @@ export function AppShell(props: { user: MerchantMe }) {
           onBack={() => nav.pop()}
         />
 
-        <Routes nav={nav} user={props.user} />
+        <Routes nav={nav} />
       </View>
     </View>
   );

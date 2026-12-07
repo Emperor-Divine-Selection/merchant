@@ -1,22 +1,26 @@
 import { NavPage, NavStack, type NavStackState } from "nsh/base";
 
-import type { MerchantMe } from "../api/types";
+import { Account } from "../pages/Account";
 import { Dashboard } from "../pages/Dashboard";
 import type { Route } from "../router/routes";
 
-export function Routes(props: { nav: NavStackState<Route>; user: MerchantMe }) {
+export function Routes(props: { nav: NavStackState<Route> }) {
   return (
     <NavStack state={props.nav} class="flex-1">
       {(route) => {
-        if (route.name === "dashboard") {
+        if (route.name === "account") {
           return (
             <NavPage class="flex-1">
-              <Dashboard user={props.user} />
+              <Account />
             </NavPage>
           );
         }
 
-        return null;
+        return (
+          <NavPage class="flex-1">
+            <Dashboard />
+          </NavPage>
+        );
       }}
     </NavStack>
   );

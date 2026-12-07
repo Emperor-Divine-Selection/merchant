@@ -67,12 +67,7 @@ function App() {
           return <ForcePasswordChange />;
         }
 
-        const user = auth.currentUser();
-        if (user === null) {
-          return <Login />;
-        }
-
-        return <AppShell user={user} />;
+        return <AppShell />;
       }}
 
       <ToastHost />

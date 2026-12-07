@@ -1,4 +1,4 @@
-import { expect, open, test } from "nsh/test";
+import { type StubRequest, expect, open, test } from "nsh/test";
 
 function envelope(code: number, message: string, data: unknown = null) {
   return {
@@ -118,6 +118,42 @@ test("forces a password change before entering the shell", async () => {
     old_password: "staffpass456",
     new_password: "newpass123",
   });
+});
+
+test("opens account and updates nickname", async () => {
+  const app = await open("./App.tsx", {
+    platform: "web",
+    width: 1280,
+    height: 800,
+    network: {
+      "GET */api/merchant/auth/me": {
+        status: 200,
+        body: envelope(0, "ok", merchant),
+      },
+      "PATCH */api/merchant/auth/me": (request: StubRequest) => {
+        const body = JSON.parse(request.body ?? "{}") as {
+          nickname?: string;
+        };
+        return {
+          status: 200,
+          body: envelope(0, "ok", { nickname: body.nickname ?? "" }),
+        };
+      },
+    },
+  });
+
+  await app.waitFor("id:sidebar-account");
+  await app.press("id:sidebar-account");
+  await app.waitFor("text:个人中心");
+  expect(app.texts()).toContain("测试店主");
+
+  await app.clear("id:account-nickname");
+  await app.type("id:account-nickname", "新店名");
+  await app.press("id:account-save-profile");
+
+  await app.waitFor("text:昵称已更新");
+  await app.waitFor("text:新店名");
+  expect(app.shows("id:account-nickname")).toBe(true);
 });
 
 test("logs in, shows the shop, and logs out", async () => {

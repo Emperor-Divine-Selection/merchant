@@ -1,6 +1,6 @@
 import { Scroll, Text, View } from "nsh";
 
-import type { MerchantMe } from "../api/types";
+import { auth } from "../stores/auth";
 
 function InfoField(props: { label: string; value: string; mono?: boolean }) {
   return (
@@ -21,8 +21,11 @@ function InfoField(props: { label: string; value: string; mono?: boolean }) {
   );
 }
 
-export function Dashboard(props: { user: MerchantMe }) {
-  const user = props.user;
+export function Dashboard() {
+  const user = auth.currentUser();
+  if (user === null) {
+    return null;
+  }
 
   return (
     <Scroll class="flex-1">
