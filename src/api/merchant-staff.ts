@@ -63,3 +63,62 @@ export async function createMerchantStaff(
 
   return envelope.data;
 }
+
+export async function updateMerchantStaffRole(
+  staffId: string,
+  roleId: string,
+): Promise<MerchantStaff> {
+  const envelope = await request<MerchantStaff>(
+    `${API_PREFIX}/merchant/staff/${staffId}`,
+    {
+      method: "PATCH",
+      body: { role_id: roleId },
+    },
+  );
+
+  if (envelope.data === null) {
+    throw new ApiError(5000, "更新成功但没有返回员工");
+  }
+
+  return envelope.data;
+}
+
+export async function disableMerchantStaff(
+  staffId: string,
+): Promise<MerchantStaff> {
+  const envelope = await request<MerchantStaff>(
+    `${API_PREFIX}/merchant/staff/${staffId}/disable`,
+    { method: "POST" },
+  );
+
+  if (envelope.data === null) {
+    throw new ApiError(5000, "停用成功但没有返回员工");
+  }
+
+  return envelope.data;
+}
+
+export async function enableMerchantStaff(
+  staffId: string,
+): Promise<MerchantStaff> {
+  const envelope = await request<MerchantStaff>(
+    `${API_PREFIX}/merchant/staff/${staffId}/enable`,
+    { method: "POST" },
+  );
+
+  if (envelope.data === null) {
+    throw new ApiError(5000, "启用成功但没有返回员工");
+  }
+
+  return envelope.data;
+}
+
+export async function resetMerchantStaffPassword(
+  staffId: string,
+  password: string,
+): Promise<void> {
+  await request<null>(`${API_PREFIX}/merchant/staff/${staffId}/reset-password`, {
+    method: "POST",
+    body: { password },
+  });
+}
