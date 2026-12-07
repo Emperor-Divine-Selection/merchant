@@ -12,7 +12,7 @@ const COLUMNS: DataTableColumn[] = [
   { key: "role", title: "角色组", width: 160 },
   { key: "status", title: "状态", width: 150 },
   { key: "created_at", title: "创建时间", width: 160 },
-  { key: "actions", title: "操作", width: 200 },
+  { key: "actions", title: "操作", width: 220 },
 ];
 
 export function StaffTable(props: {
@@ -116,11 +116,11 @@ export function StaffTable(props: {
             }
 
             return (
-              <View class="flex-row flex-wrap items-center gap-1">
+              <View class="flex-row flex-wrap items-center gap-1.5">
                 <Button
                   testID={`staff-role-${staff.id}`}
                   onPress={() => props.onChangeRole(staff)}
-                  class="rounded border border-border px-1.5 py-1 hover:bg-muted active:bg-muted"
+                  class="rounded border border-border px-2 py-1.5 hover:bg-muted active:bg-muted"
                 >
                   <Text class="text-[10px] text-muted-foreground">换组</Text>
                 </Button>
@@ -129,8 +129,8 @@ export function StaffTable(props: {
                   onPress={() => props.onToggleStatus(staff)}
                   class={
                     staff.status === "disabled"
-                      ? "rounded border border-primary/30 bg-primary/10 px-1.5 py-1 hover:bg-primary/15 active:bg-primary/20"
-                      : "rounded border border-destructive/30 bg-destructive/10 px-1.5 py-1 hover:bg-destructive/15 active:bg-destructive/20"
+                      ? "rounded border border-primary/30 bg-primary/10 px-2 py-1.5 hover:bg-primary/15 active:bg-primary/20"
+                      : "rounded border border-destructive/30 bg-destructive/10 px-2 py-1.5 hover:bg-destructive/15 active:bg-destructive/20"
                   }
                 >
                   <Text
@@ -146,11 +146,10 @@ export function StaffTable(props: {
                 <Button
                   testID={`staff-reset-${staff.id}`}
                   onPress={() => props.onResetPassword(staff)}
-                  class="rounded border border-border px-1.5 py-1 hover:bg-muted active:bg-muted"
+                  accessibilityLabel="重置密码"
+                  class="rounded border border-border px-2 py-1.5 hover:bg-muted active:bg-muted"
                 >
-                  <Text class="text-[10px] text-muted-foreground">
-                    重置密码
-                  </Text>
+                  <Text class="text-[10px] text-muted-foreground">重置</Text>
                 </Button>
               </View>
             );
