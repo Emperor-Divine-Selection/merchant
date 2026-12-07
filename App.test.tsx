@@ -1239,6 +1239,64 @@ test("manages role groups", async () => {
   expect(deleted).toBe(true);
 });
 
+test("views and filters audit logs", async () => {
+  let lastUrl = "";
+
+  const log = {
+    id: "log-1",
+    scope: "merchant",
+    shop_id: "shop-1",
+    actor_id: merchant.id,
+    action: "merchant.staff.created",
+    target_type: "merchant_staff",
+    target_id: "0193a000-0000-7000-8000-000000000099",
+    detail: { username: "小李", role_id: "role-1" },
+    ip: "10.0.0.8",
+    user_agent: "test/1.0",
+    created_at: "2026-12-02T00:00:00Z",
+  };
+
+  const app = await open("./App.tsx", {
+    platform: "web",
+    width: 1280,
+    height: 800,
+    network: {
+      "GET */api/merchant/auth/me": {
+        status: 200,
+        body: envelope(0, "ok", { ...merchant, permissions: ["*"] }),
+      },
+      "GET */api/merchant/audit-logs*": (request: StubRequest) => {
+        lastUrl = request.url;
+        return {
+          status: 200,
+          body: envelope(
+            0,
+            "ok",
+            [log],
+            { total: 1, page: 1, page_size: 20 },
+          ),
+        };
+      },
+    },
+  });
+
+  await app.waitFor("id:sidebar-audit-logs");
+  await app.press("id:sidebar-audit-logs");
+  await app.waitFor("text:创建员工");
+  expect(app.texts()).toContain("本人");
+
+  await app.press("id:audit-detail-log-1");
+  await app.waitFor("text:merchant.staff.created");
+  expect(app.texts()).toContain("10.0.0.8");
+  await app.press("id:audit-detail-close");
+
+  await app.type("id:audit-action", "merchant.staff.created");
+  await app.press("id:audit-search");
+  await app.waitUntil(() => lastUrl.includes("action=merchant.staff.created"));
+  expect(lastUrl).toContain("page=1");
+  expect(lastUrl).toContain("page_size=20");
+});
+
 test("logs in, shows the shop, and logs out", async () => {
   let loggedIn = false;
 

@@ -1,6 +1,7 @@
 import { NavPage, NavStack, type NavStackState } from "nsh/base";
 
 import { Account } from "../pages/Account";
+import { AuditLogs } from "../pages/AuditLogs";
 import { Dashboard } from "../pages/Dashboard";
 import { ProductCreate } from "../pages/ProductCreate";
 import { ProductDetail } from "../pages/ProductDetail";
@@ -95,6 +96,14 @@ export function Routes(props: { nav: NavStackState<Route> }) {
           return (
             <NavPage class="flex-1" animation="none">
               <Roles />
+            </NavPage>
+          );
+        }
+
+        if (route.name === "audit-logs") {
+          return (
+            <NavPage class="flex-1" animation="none">
+              <AuditLogs />
             </NavPage>
           );
         }

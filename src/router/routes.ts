@@ -7,7 +7,8 @@ export type Route =
   | { name: "product-edit"; productId: string }
   | { name: "product-create" }
   | { name: "staff" }
-  | { name: "roles" };
+  | { name: "roles" }
+  | { name: "audit-logs" };
 
 export function createInitialRoutes(): Route[] {
   return [{ name: "dashboard" }];
@@ -37,6 +38,9 @@ export function routeTitle(route: Route): string {
   }
   if (route.name === "roles") {
     return "角色组";
+  }
+  if (route.name === "audit-logs") {
+    return "审计日志";
   }
   return "店铺概览";
 }

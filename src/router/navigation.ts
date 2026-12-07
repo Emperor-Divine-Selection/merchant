@@ -1,5 +1,6 @@
 import {
   BuildingStore,
+  ClipboardList,
   LayoutDashboard,
   Package,
   ShieldLock,
@@ -73,6 +74,19 @@ export const NAV_GROUPS: NavGroup[] = [
         route: { name: "roles" },
         icon: ShieldLock,
         permission: "staff.role.manage",
+      },
+    ],
+  },
+  {
+    key: "audit",
+    label: "审计",
+    items: [
+      {
+        key: "audit-logs",
+        label: "审计日志",
+        route: { name: "audit-logs" },
+        icon: ClipboardList,
+        permission: "audit.view",
       },
     ],
   },
