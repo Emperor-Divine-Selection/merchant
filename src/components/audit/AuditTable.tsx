@@ -29,7 +29,7 @@ export function AuditTable(props: {
         class="flex-1"
         data={props.rows}
         columns={COLUMNS}
-        rowHeight={56}
+        rowHeight={48}
         headerHeight={40}
         fontSize={13}
         selection={null}

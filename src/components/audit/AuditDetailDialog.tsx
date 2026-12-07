@@ -24,7 +24,7 @@ export function AuditDetailDialog(props: {
       }}
       closeOnEscape
       closeOnBackdropPress
-      widthClass="w-[620px]"
+      widthClass="w-[720px]"
       class="gap-4 rounded-2xl border border-border bg-card p-6"
     >
       <View class="gap-1">
