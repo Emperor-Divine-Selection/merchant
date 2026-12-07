@@ -1,11 +1,16 @@
 import { type StubRequest, expect, open, test } from "nsh/test";
 
-function envelope(code: number, message: string, data: unknown = null) {
+function envelope(
+  code: number,
+  message: string,
+  data: unknown = null,
+  meta: Record<string, unknown> = {},
+) {
   return {
     code,
     message,
     data,
-    meta: {},
+    meta,
     trace_id: "test",
   };
 }
@@ -206,6 +211,60 @@ test("shows and edits shop description", async () => {
 
   await app.waitFor("text:店铺资料已更新");
   expect(app.value("id:shop-description")).toBe("新的店铺简介");
+});
+
+test("lists products and filters by status", async () => {
+  let lastUrl = "";
+
+  const product = {
+    id: "0193a000-0000-7000-8000-000000000010",
+    name: "测试商品",
+    subtitle: "副标题",
+    status: "on_sale",
+    archived: false,
+    cover_image_url: "",
+    min_price_cents: 1990,
+    max_price_cents: 2990,
+    sku_count: 2,
+    created_at: "2026-12-01T00:00:00Z",
+    updated_at: "2026-12-01T00:00:00Z",
+  };
+
+  const app = await open("./App.tsx", {
+    platform: "web",
+    width: 1280,
+    height: 800,
+    network: {
+      "GET */api/merchant/auth/me": {
+        status: 200,
+        body: envelope(0, "ok", { ...merchant, permissions: ["*"] }),
+      },
+      "GET */api/merchant/products*": (request: StubRequest) => {
+        lastUrl = request.url;
+        return {
+          status: 200,
+          body: envelope(
+            0,
+            "ok",
+            { items: [product] },
+            { total: 1, page: 1, page_size: 20 },
+          ),
+        };
+      },
+    },
+  });
+
+  await app.waitFor("id:sidebar-products");
+  await app.press("id:sidebar-products");
+  await app.waitFor("text:测试商品");
+
+  expect(app.texts()).toContain("¥19.90 – ¥29.90");
+  expect(lastUrl).toContain("archived=false");
+  expect(lastUrl).toContain("page=1");
+  expect(lastUrl).toContain("page_size=20");
+
+  await app.press("id:product-tab-on_sale");
+  await app.waitUntil(() => lastUrl.includes("status=on_sale"));
 });
 
 test("logs in, shows the shop, and logs out", async () => {
