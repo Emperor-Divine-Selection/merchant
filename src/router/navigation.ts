@@ -2,6 +2,7 @@ import {
   BuildingStore,
   LayoutDashboard,
   Package,
+  Users,
 } from "nsh-icon-tabler";
 
 import type { Route } from "./routes";
@@ -51,6 +52,19 @@ export const NAV_GROUPS: NavGroup[] = [
         route: { name: "products" },
         icon: Package,
         permission: "product.view",
+      },
+    ],
+  },
+  {
+    key: "staff",
+    label: "员工",
+    items: [
+      {
+        key: "staff",
+        label: "员工列表",
+        route: { name: "staff" },
+        icon: Users,
+        permission: "staff.view",
       },
     ],
   },

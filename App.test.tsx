@@ -922,6 +922,117 @@ test("updates the attribute select trigger after choosing", async () => {
   expect(app.shows("text:黑")).toBe(false);
 });
 
+test("lists staff and creates an account", async () => {
+  let created = false;
+  let lastCreate: Record<string, unknown> | null = null;
+  let lastListUrl = "";
+
+  const staff = {
+    id: "staff-1",
+    username: "小王",
+    email: "wang@example.com",
+    role_id: "role-1",
+    role_code: "clerk",
+    role_name: "店员",
+    status: "active",
+    must_change_password: false,
+    avatar_url: "",
+    created_at: "2026-12-01T00:00:00Z",
+    updated_at: "2026-12-01T00:00:00Z",
+  };
+
+  const createdStaff = {
+    ...staff,
+    id: "staff-2",
+    username: "小李",
+    email: "li@example.com",
+    must_change_password: true,
+  };
+
+  const app = await open("./App.tsx", {
+    platform: "web",
+    width: 1280,
+    height: 800,
+    network: {
+      "GET */api/merchant/auth/me": {
+        status: 200,
+        body: envelope(0, "ok", { ...merchant, permissions: ["*"] }),
+      },
+      "GET */api/merchant/staff?*": (request: StubRequest) => {
+        lastListUrl = request.url;
+        return {
+          status: 200,
+          body: envelope(
+            0,
+            "ok",
+            created ? [staff, createdStaff] : [staff],
+            { total: created ? 2 : 1, page: 1, page_size: 20 },
+          ),
+        };
+      },
+      "GET */api/merchant/roles": {
+        status: 200,
+        body: envelope(0, "ok", [
+          {
+            id: "role-owner",
+            code: "owner",
+            name: "店主",
+            is_protected: true,
+            permissions: ["*"],
+            created_at: "2026-12-01T00:00:00Z",
+            updated_at: "2026-12-01T00:00:00Z",
+          },
+          {
+            id: "role-1",
+            code: "clerk",
+            name: "店员",
+            is_protected: false,
+            permissions: ["product.view"],
+            created_at: "2026-12-01T00:00:00Z",
+            updated_at: "2026-12-01T00:00:00Z",
+          },
+        ]),
+      },
+      "POST */api/merchant/staff": (request: StubRequest) => {
+        lastCreate = JSON.parse(request.body ?? "{}") as Record<
+          string,
+          unknown
+        >;
+        created = true;
+        return { status: 200, body: envelope(0, "ok", createdStaff) };
+      },
+    },
+  });
+
+  await app.waitFor("id:sidebar-staff");
+  await app.press("id:sidebar-staff");
+  await app.waitFor("text:小王");
+  expect(app.texts()).toContain("店员");
+  expect(lastListUrl).toContain("page=1");
+  expect(lastListUrl).toContain("page_size=20");
+
+  await app.press("id:staff-tab-disabled");
+  await app.waitUntil(() => lastListUrl.includes("status=disabled"));
+
+  await app.press("id:staff-create");
+  await app.waitFor("text:新建员工");
+  await app.type("id:staff-create-username", "小李");
+  await app.type("id:staff-create-email", "li@example.com");
+  await app.type("id:staff-create-password", "staffpass789");
+  await app.type("id:staff-create-confirm", "staffpass789");
+  await app.press("id:staff-create-role-role-1");
+  await app.press("id:staff-create-submit");
+
+  await app.waitFor("text:员工已创建");
+  expect(lastCreate).toMatchObject({
+    username: "小李",
+    email: "li@example.com",
+    password: "staffpass789",
+    role_id: "role-1",
+  });
+  await app.waitFor("text:小李");
+});
+
 test("logs in, shows the shop, and logs out", async () => {
   let loggedIn = false;
 

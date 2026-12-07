@@ -7,6 +7,7 @@ import { ProductDetail } from "../pages/ProductDetail";
 import { ProductEdit } from "../pages/ProductEdit";
 import { Products } from "../pages/Products";
 import { Shop } from "../pages/Shop";
+import { Staff } from "../pages/Staff";
 import type { Route } from "../router/routes";
 
 export function Routes(props: { nav: NavStackState<Route> }) {
@@ -77,6 +78,14 @@ export function Routes(props: { nav: NavStackState<Route> }) {
           return (
             <NavPage class="flex-1" animation="none">
               <ProductEdit productId={route.productId} />
+            </NavPage>
+          );
+        }
+
+        if (route.name === "staff") {
+          return (
+            <NavPage class="flex-1" animation="none">
+              <Staff />
             </NavPage>
           );
         }
