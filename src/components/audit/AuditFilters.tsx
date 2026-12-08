@@ -7,6 +7,13 @@ import {
   type DatePickerValue,
   type DateRangePreset,
 } from "nsh/base";
+import { Icon } from "nsh-icon";
+import {
+  CalendarEvent,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+} from "nsh-icon-tabler";
 
 import type { ListMerchantAuditLogsQuery } from "../../api/types";
 import {
@@ -60,23 +67,27 @@ function datePresets(): DateRangePreset[] {
 
 function renderCalendarItem(entry: CalendarEntry): JSX.Element {
   if (entry.kind === "previous") {
-    return <Text class="text-sm text-muted-foreground">‹</Text>;
+    return (
+      <Icon icon={ChevronLeft} size={14} class="text-muted-foreground" />
+    );
   }
   if (entry.kind === "next") {
-    return <Text class="text-sm text-muted-foreground">›</Text>;
+    return (
+      <Icon icon={ChevronRight} size={14} class="text-muted-foreground" />
+    );
   }
   if (entry.kind === "weekday") {
     return (
-      <Text class="text-[10px] text-muted-foreground">
+      <Text class="text-[10px] font-medium text-muted-foreground">
         {WEEKDAY_LABELS[entry.value] ?? ""}
       </Text>
     );
   }
   if (entry.kind === "monthToggle" || entry.kind === "month") {
-    return <Text class="text-xs">{entry.month || entry.value} 月</Text>;
+    return <Text class="text-xs font-medium">{entry.month || entry.value} 月</Text>;
   }
   if (entry.kind === "yearToggle" || entry.kind === "year") {
-    return <Text class="text-xs">{entry.value}</Text>;
+    return <Text class="text-xs font-medium">{entry.value}</Text>;
   }
   return <Text class="text-xs">{entry.value}</Text>;
 }
@@ -247,7 +258,9 @@ export function AuditFilters(props: {
               previousAccessibilityLabel="上个月"
               nextAccessibilityLabel="下个月"
               presets={datePresets()}
-              popupClass="w-[430px] rounded-xl border border-border bg-popover p-3 shadow-2xl"
+              popupClass="w-[430px] rounded-xl border border-border bg-popover p-3 shadow-2xl transition-opacity duration-150 ease-out"
+              popupStartingClass="opacity-0"
+              popupEndingClass="opacity-0"
               contentClass="flex-row items-start gap-4"
               presetsClass="w-24 shrink-0 gap-1 border-r border-border pr-3"
               presetClass="rounded-md px-2.5 py-2 text-left text-xs text-muted-foreground hover:bg-muted active:bg-muted"
@@ -256,13 +269,30 @@ export function AuditFilters(props: {
               bodyClass="gap-0.5"
               monthClass="gap-0.5"
               rowClass="gap-0.5"
-              itemClass="h-9 w-9 items-center justify-center rounded-md text-xs text-foreground hover:bg-muted selected:bg-primary selected:text-primary-foreground focus-visible:border focus-visible:border-primary data-outside:text-muted-foreground/30 data-today:border data-today:border-primary/50 data-range-middle:bg-primary/10 data-range-middle:rounded-none data-range-start:rounded-r-none data-range-end:rounded-l-none disabled:opacity-25"
+              itemClass="h-9 w-9 items-center justify-center rounded-md text-xs text-foreground hover:bg-muted selected:bg-primary selected:text-primary-foreground focus-visible:border focus-visible:border-primary data-outside:text-muted-foreground/30 data-today:border data-today:border-primary/40 data-today:font-semibold data-today:text-primary data-range-middle:bg-primary/10 data-range-middle:rounded-none data-range-start:rounded-r-none data-range-end:rounded-l-none disabled:opacity-25"
               itemStyle={{ fontSize: 12 }}
               renderItem={renderCalendarItem}
               trigger={
-                <View class="flex-row items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2">
-                  <Text class="text-xs text-foreground">{dateLabel()}</Text>
-                  <Text class="text-[10px] text-muted-foreground">▾</Text>
+                <View class="flex-row items-center gap-2 rounded-lg border border-border bg-background px-3 py-2">
+                  <Icon
+                    icon={CalendarEvent}
+                    size={14}
+                    class="text-muted-foreground"
+                  />
+                  <Text
+                    class={
+                      from() || to()
+                        ? "min-w-0 flex-1 truncate text-xs text-foreground"
+                        : "min-w-0 flex-1 truncate text-xs text-muted-foreground"
+                    }
+                  >
+                    {dateLabel()}
+                  </Text>
+                  <Icon
+                    icon={ChevronDown}
+                    size={13}
+                    class="text-muted-foreground"
+                  />
                 </View>
               }
             />
