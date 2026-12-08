@@ -10,7 +10,7 @@
 - 壳已对齐 operator：232px 侧栏、64px 顶栏、侧栏账号区、Toast、统一错误文案、头像组件。
 - 已接接口：认证、店铺、商品 / 字典、员工 / 角色组、审计。
 - UI 已按 operator 对齐：232 / 64 壳尺寸、48 行高、520 / 720 / 420 弹窗、所有模态框右上角 X。
-- 后端最新：runeshop `17070ab`（2026-12-08）。商户认证、店铺资料、商品全链路、字典读取、员工 / 角色组、审计查询 / 名称快照 / audit-meta 都已就绪。
+- 后端最新：runeshop `a3b66e8`（2026-12-08）。商户认证、店铺资料、商品全链路、字典读取、员工 / 角色组、身份 / 商品审计、日期参数、audit-meta 都已就绪。
 - `must_change_password = true` 的账号登录后先进入强制改密页，不再卡在业务接口的 `1008`。
 - 账号资料页已通：昵称、头像上传/移除、主动改密；侧栏底部账号区进入。
 - 店铺资料页已通：店铺信息、状态、简介编辑、logo 上传；侧栏入口按 `shop.profile.view` 过滤。
@@ -22,8 +22,8 @@
 - 商品创建向导已通：类目 / 基础信息 / 图集 / 参数 / SKU 组合，提交后跳到新商品详情。
 - 员工列表 / 建号 / 换组 / 停用 / 启用 / 重置密码已通；店主账号不可操作。
 - 角色组已通：列表、建组、改名、勾权限、删组；受保护组不可改删。
-- 审计日志已通：动作 / 操作者 / 目标 / 时间过滤、分页、详情（含 JSON detail）。
-  注意：商户审计目前只含身份域（员工 / 角色组），catalog 内容审计没有商户端接口。
+- 审计日志已通：身份 / 商品两个范围，各自动作 / 对象 / 时间过滤、分页、详情（含 JSON detail）。
+  商品范围走 `/merchant/catalog-audit-logs`，只返回本店；名称是写入时快照。
 - 2026-12-07 真实后端 API 验收通过：申请 → 审批 → Mailpit → 设密 → 登录 → 角色 / 员工 → 商品 → 审计；
   员工 `must_change_password`、`1008`、改密后权限生效也已验证。
 - 商家端第一版功能已齐；下一刀：整体手工验收（建号 → 角色组 → 商品 → 员工 → 审计）。
@@ -365,10 +365,14 @@ type Api<T> = {
 
 | 方法 | gateway 路径 | 说明 |
 |---|---|---|
-| GET | `/merchant/audit-logs?action=&actor_id=&target_type=&target_id=&keyword=&from=&to=&page=&page_size=` | 只含本店；返回 `actor_name` / `target_name`（写入时快照，旧记录空串）；`keyword` 匹配操作者名 / 对象名 / `detail`；`detail` 是 JSON 对象；`from` / `to` 用 RFC3339 |
-| GET | `/merchant/audit-meta` | 本店审计动作目录：`actions:[{code,label,scope,target_types}]` + `target_types:[{code,label}]`；`scope` 当前只有 `identity` |
+| GET | `/merchant/audit-logs?action=&actor_id=&target_type=&target_id=&keyword=&from=&to=&from_date=&to_date=&page=&page_size=` | 身份审计，只含本店；返回 `actor_name` / `target_name`（写入时快照，旧记录空串）；`keyword` 匹配操作者名 / 对象名 / `detail`；`detail` 是 JSON 对象 |
+| GET | `/merchant/catalog-audit-logs?action=&target_type=&target_id=&keyword=&from=&to=&from_date=&to_date=&page=&page_size=` | 商品审计，只含本店；字段同身份审计；`actor_name` / `target_name` 写入时快照 |
+| GET | `/merchant/audit-meta` | 本店审计动作目录：`actions:[{code,label,scope,target_types}]` + `target_types:[{code,label}]`；`scope` = `identity` / `catalog`，前端据此切两个范围 |
 
-- 商品创建 / 编辑 / 图集 / 参数、SKU 新增 / 修改 / 删除、改价、上下架 / 归档 / 恢复已写入 `catalog_audit_logs`，但商户端暂时没有查询接口；运营端 `catalog-audit-logs` 可查
+- 商品创建 / 编辑 / 图集 / 参数、SKU 新增 / 修改 / 删除、改价、上下架 / 归档 / 恢复已写入 `catalog_audit_logs`；商户端现在可直接查询
+- 完整动作清单与每个动作的 `detail` 字段见 `../runeshop/docs/catalog-audit.md`
+- 时间参数优先用 `from_date` / `to_date`（`YYYY-MM-DD`）：按东八区解释，包含首尾两天；
+  不要再把日期拼成 `T00:00:00Z`。`from` / `to` 仍可传带偏移的 RFC3339
 
 - 前端路径统一加 `/api` 前缀：`/api/merchant/...`，Caddy 会剥掉 `/api`
 - **设密成功不自动登录**：回到登录页，用新密码登录
@@ -599,7 +603,7 @@ import { Moon } from "nsh-icon-tabler";
 - [ ] 手工验收：邮件邀请 → 设密 → 登录 → 登出
 - [ ] 第一版跑通后 commit
 
-接后端最新接口（runeshop `17070ab`，2026-12-08）：
+接后端最新接口（runeshop `a3b66e8`，2026-12-08）：
 
 - [x] 壳对齐 + Toast / 统一错误文案 / 头像组件
 - [x] 强制改密页：`must_change_password = true` / 业务接口 `1008` → 只显示改密
