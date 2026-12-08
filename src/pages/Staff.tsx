@@ -14,6 +14,7 @@ import { ListError } from "../components/list/ListError";
 import { TableSkeleton } from "../components/list/TableSkeleton";
 import { CreateStaffDialog } from "../components/staff/CreateStaffDialog";
 import { StaffActionDialogs } from "../components/staff/StaffActionDialogs";
+import { StaffDetailDialog } from "../components/staff/StaffDetailDialog";
 import {
   STAFF_PAGE_SIZE,
   STAFF_SKELETON_COLUMNS,
@@ -31,6 +32,7 @@ export function Staff() {
   const page = signal(1);
   const pageSize = signal(STAFF_PAGE_SIZE);
   const creating = signal(false);
+  const selected = signal<MerchantStaff | null>(null);
   const roleTarget = signal<MerchantStaff | null>(null);
   const statusTarget = signal<MerchantStaff | null>(null);
   const passwordTarget = signal<MerchantStaff | null>(null);
@@ -249,10 +251,7 @@ export function Staff() {
           <View class="min-h-0 flex-1 gap-3">
             <StaffTable
               rows={rows}
-              canManage={canManage()}
-              onChangeRole={roleTarget.set}
-              onToggleStatus={statusTarget.set}
-              onResetPassword={passwordTarget.set}
+              onOpen={selected.set}
             />
             <TablePagination
               page={page}
@@ -267,6 +266,33 @@ export function Staff() {
               onPageSizeChange={changePageSize}
             />
           </View>
+        );
+      }}
+
+      {() => {
+        const target = selected();
+        if (target === null) {
+          return null;
+        }
+
+        return (
+          <StaffDetailDialog
+            staff={target}
+            canManage={canManage()}
+            onChangeRole={() => {
+              selected.set(null);
+              roleTarget.set(target);
+            }}
+            onToggleStatus={() => {
+              selected.set(null);
+              statusTarget.set(target);
+            }}
+            onResetPassword={() => {
+              selected.set(null);
+              passwordTarget.set(target);
+            }}
+            onClose={() => selected.set(null)}
+          />
         );
       }}
 

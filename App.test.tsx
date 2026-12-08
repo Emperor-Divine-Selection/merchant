@@ -1048,19 +1048,25 @@ test("lists staff, edits role, toggles status, and resets password", async () =>
   expect(lastListUrl).toContain("page=1");
   expect(lastListUrl).toContain("page_size=20");
 
-  await app.press("id:staff-role-staff-1");
+  await app.press("text:小王");
+  await app.waitFor("text:员工详情");
+  await app.press("id:staff-detail-role");
   await app.waitFor("text:更换角色组");
   await app.press("id:staff-role-choice-role-2");
   await app.press("id:staff-role-save");
   await app.waitFor("text:角色组已更新");
   expect(lastRole).toMatchObject({ role_id: "role-2" });
 
-  await app.press("id:staff-toggle-staff-1");
+  await app.press("text:小王");
+  await app.waitFor("text:员工详情");
+  await app.press("id:staff-detail-toggle");
   await app.waitFor("text:停用员工");
   await app.press("id:staff-status-confirm");
   await app.waitFor("text:员工已停用");
 
-  await app.press("id:staff-reset-staff-1");
+  await app.press("text:小王");
+  await app.waitFor("text:员工详情");
+  await app.press("id:staff-detail-reset");
   await app.waitFor("text:重置员工密码");
   await app.type("id:staff-reset-password", "newpass456");
   await app.type("id:staff-reset-confirm", "newpass456");

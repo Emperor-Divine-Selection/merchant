@@ -1,5 +1,5 @@
 import { Text, View } from "nsh";
-import { Button, DataTable, type DataTableColumn } from "nsh/base";
+import { DataTable, type DataTableColumn } from "nsh/base";
 
 import type { MerchantStaff } from "../../api/types";
 import { formatDateTime } from "../../utils/format";
@@ -8,20 +8,23 @@ import { EntityAvatar } from "../EntityAvatar";
 import { StatusPill } from "../StatusPill";
 
 const COLUMNS: DataTableColumn[] = [
-  { key: "account", title: "员工", width: 280, grow: 1 },
-  { key: "role", title: "角色组", width: 160 },
-  { key: "status", title: "状态", width: 150 },
-  { key: "created_at", title: "创建时间", width: 160 },
-  { key: "actions", title: "操作", width: 220 },
+  { key: "account", title: "员工", width: 320, grow: 1 },
+  { key: "role", title: "角色组", width: 180 },
+  { key: "status", title: "状态", width: 170 },
+  { key: "created_at", title: "创建时间", width: 180 },
 ];
 
 export function StaffTable(props: {
   rows: MerchantStaff[];
-  canManage: boolean;
-  onChangeRole: (staff: MerchantStaff) => void;
-  onToggleStatus: (staff: MerchantStaff) => void;
-  onResetPassword: (staff: MerchantStaff) => void;
+  onOpen: (staff: MerchantStaff) => void;
 }) {
+  function openRow(row: number) {
+    const staff = props.rows[row];
+    if (staff !== undefined) {
+      props.onOpen(staff);
+    }
+  }
+
   return (
     <View class="min-h-0 flex-1">
       <DataTable
@@ -43,11 +46,13 @@ export function StaffTable(props: {
           root: "rounded-xl border border-border bg-card",
           header: "bg-muted/20",
           headerCell: "px-4",
-          row: "border-b border-border",
+          row: "cursor-pointer border-b border-border",
           rowHover: "bg-muted/40",
           cell: "px-4",
           empty: "min-h-[320px]",
         }}
+        onRowPress={(event) => openRow(event.row)}
+        onRowActivate={(event) => openRow(event.row)}
         renderHeaderCell={(cell) => (
           <Text class="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
             {cell.title}
@@ -100,58 +105,6 @@ export function StaffTable(props: {
               <Text class="text-xs text-muted-foreground">
                 {formatDateTime(staff.created_at)}
               </Text>
-            );
-          }
-
-          if (cell.key === "actions") {
-            if (staff.role_code === "owner") {
-              return (
-                <Text class="text-[10px] text-muted-foreground">
-                  店主账号
-                </Text>
-              );
-            }
-            if (!props.canManage) {
-              return <Text class="text-xs text-muted-foreground">—</Text>;
-            }
-
-            return (
-              <View class="flex-row flex-wrap items-center gap-1.5">
-                <Button
-                  testID={`staff-role-${staff.id}`}
-                  onPress={() => props.onChangeRole(staff)}
-                  class="rounded border border-border px-2 py-1.5 hover:bg-muted active:bg-muted"
-                >
-                  <Text class="text-[10px] text-muted-foreground">换组</Text>
-                </Button>
-                <Button
-                  testID={`staff-toggle-${staff.id}`}
-                  onPress={() => props.onToggleStatus(staff)}
-                  class={
-                    staff.status === "disabled"
-                      ? "rounded border border-primary/30 bg-primary/10 px-2 py-1.5 hover:bg-primary/15 active:bg-primary/20"
-                      : "rounded border border-destructive/30 bg-destructive/10 px-2 py-1.5 hover:bg-destructive/15 active:bg-destructive/20"
-                  }
-                >
-                  <Text
-                    class={
-                      staff.status === "disabled"
-                        ? "text-[10px] text-primary"
-                        : "text-[10px] text-destructive"
-                    }
-                  >
-                    {staff.status === "disabled" ? "启用" : "停用"}
-                  </Text>
-                </Button>
-                <Button
-                  testID={`staff-reset-${staff.id}`}
-                  onPress={() => props.onResetPassword(staff)}
-                  accessibilityLabel="重置密码"
-                  class="rounded border border-border px-2 py-1.5 hover:bg-muted active:bg-muted"
-                >
-                  <Text class="text-[10px] text-muted-foreground">重置</Text>
-                </Button>
-              </View>
             );
           }
 
