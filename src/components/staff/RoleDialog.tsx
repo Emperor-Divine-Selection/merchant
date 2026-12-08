@@ -1,5 +1,7 @@
 import { Scroll, signal, Text, View } from "nsh";
 import { Button, Input } from "nsh/base";
+import { Icon } from "nsh-icon";
+import { Check } from "nsh-icon-tabler";
 
 import { ApiError } from "../../api/client";
 import {
@@ -26,7 +28,9 @@ export function RoleDialog(props: {
 }) {
   const editing = props.role !== null;
   const name = signal(props.role?.name ?? "");
-  const selected = signal<string[]>([...(props.role?.permissions ?? [])]);
+  const selected = signal<string[]>(
+    props.role?.permissions.filter((code) => code !== "*") ?? [],
+  );
   const saving = signal(false);
   const error = signal<string | null>(null);
 
@@ -36,6 +40,25 @@ export function RoleDialog(props: {
         ? list.filter((item) => item !== code)
         : [...list, code],
     );
+    error.set(null);
+  }
+
+  function assignable(): string[] {
+    return grouped().flatMap((group) =>
+      group.items.map((permission) => permission.code),
+    );
+  }
+
+  function allSelected(): boolean {
+    const codes = assignable();
+    return (
+      codes.length > 0 && codes.every((code) => selected().includes(code))
+    );
+  }
+
+  function toggleAll() {
+    selected.set(allSelected() ? [] : assignable());
+    error.set(null);
   }
 
   function grouped() {
@@ -127,67 +150,77 @@ export function RoleDialog(props: {
         <Input
           testID="role-name"
           value={name()}
-          onChange={({ value }) => name.set(value)}
+          onChange={({ value }) => {
+            name.set(value);
+            error.set(null);
+          }}
           maxLength={32}
           placeholder="例如：店员 / 运营"
           class="rounded-lg border border-border bg-background px-3 py-2.5 text-foreground placeholder:text-muted-foreground focus:border-primary"
         />
       </FormField>
 
-      <Scroll class="max-h-[360px] pr-1">
-        <View class="gap-4">
-          <Each of={grouped()} key={(group) => group.groupName}>
-            {(group) => (
-              <View class="gap-2">
-                <Text class="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                  {group().groupName}
-                </Text>
-                <View class="flex-row flex-wrap gap-2">
-                  {() => {
-                    const rows = group().items.map((permission) => ({
-                      permission,
-                      checked: selected().includes(permission.code),
-                    }));
-
-                    return (
-                      <View class="flex-row flex-wrap gap-2">
-                        <Each
-                          of={rows}
-                          key={(row) => `${row.permission.code}:${row.checked}`}
-                        >
-                          {(row) => (
-                            <View
-                              role="button"
-                              testID={`role-permission-${row().permission.code}`}
-                              accessibilityLabel={`权限：${row().permission.label}`}
-                              onPress={() => toggle(row().permission.code)}
-                              class={
-                                row().checked
-                                  ? "rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1.5"
-                                  : "rounded-md border border-border px-2.5 py-1.5 hover:bg-muted active:bg-muted"
-                              }
-                            >
-                              <Text
-                                class={
-                                  row().checked
-                                    ? "text-xs text-primary"
-                                    : "text-xs text-muted-foreground"
-                                }
-                              >
-                                {row().permission.label}
-                              </Text>
-                            </View>
-                          )}
-                        </Each>
-                      </View>
-                    );
-                  }}
-                </View>
-              </View>
-            )}
-          </Each>
+      <View class="gap-2">
+        <View class="flex-row items-center justify-between gap-3">
+          <Text class="text-xs text-muted-foreground">
+            权限 · 已选 {() => selected().length} 项
+          </Text>
+          <Button
+            testID="role-permissions-toggle-all"
+            onPress={toggleAll}
+            disabled={saving()}
+            class="rounded-md border border-border px-2.5 py-1.5 hover:bg-muted active:bg-muted disabled:opacity-40"
+          >
+            <Text class="text-[11px] text-muted-foreground">
+              {() => (allSelected() ? "清空" : "全选")}
+            </Text>
+          </Button>
         </View>
-      </Scroll>
+
+        <Scroll class="max-h-[360px] rounded-lg bg-muted/20 p-2">
+          <View class="gap-3">
+            {() =>
+              grouped().map((group) => (
+                <View class="gap-1">
+                  <Text class="px-2 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                    {group.groupName}
+                  </Text>
+                  {group.items.map((permission) => (
+                    <Button
+                      testID={`role-permission-${permission.code}`}
+                      onPress={() => toggle(permission.code)}
+                      disabled={saving()}
+                      accessibilityLabel={`权限：${permission.label}`}
+                      class="flex-row items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted active:bg-muted disabled:opacity-40"
+                    >
+                      <View
+                        class={
+                          selected().includes(permission.code)
+                            ? "h-4 w-4 items-center justify-center rounded border border-primary bg-primary"
+                            : "h-4 w-4 items-center justify-center rounded border border-border bg-background"
+                        }
+                      >
+                        {() =>
+                          selected().includes(permission.code) ? (
+                            <Icon
+                              icon={Check}
+                              size={11}
+                              class="text-primary-foreground"
+                            />
+                          ) : null
+                        }
+                      </View>
+                      <Text class="text-xs text-foreground">
+                        {permission.label}
+                      </Text>
+                    </Button>
+                  ))}
+                </View>
+              ))
+            }
+          </View>
+        </Scroll>
+      </View>
 
       {() =>
         error() === null ? null : (
