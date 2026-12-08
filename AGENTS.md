@@ -10,7 +10,7 @@
 - 壳已对齐 operator：232px 侧栏、64px 顶栏、侧栏账号区、Toast、统一错误文案、头像组件。
 - 已接接口：认证、店铺、商品 / 字典、员工 / 角色组、审计。
 - UI 已按 operator 对齐：232 / 64 壳尺寸、48 行高、520 / 720 / 420 弹窗、所有模态框右上角 X。
-- 后端最新：runeshop `a3b66e8`（2026-12-08）。商户认证、店铺资料、商品全链路、字典读取、员工 / 角色组、身份 / 商品审计、日期参数、audit-meta 都已就绪。
+- 后端最新：runeshop `0066afc`（2026-12-08）。商户认证、店铺资料、商品全链路、字典读取、员工 / 角色组、身份 / 商品审计、日期参数、audit-meta 都已就绪。
 - `must_change_password = true` 的账号登录后先进入强制改密页，不再卡在业务接口的 `1008`。
 - 账号资料页已通：昵称、头像上传/移除、主动改密；侧栏底部账号区进入。
 - 店铺资料页已通：店铺信息、状态、简介编辑、logo 上传；侧栏入口按 `shop.profile.view` 过滤。
@@ -294,7 +294,7 @@ type Api<T> = {
 - `data` 失败为 `null`；`meta` 是 `{}` 不是 `null`
 - 时间 RFC3339 UTC；ID 是 UUID v7
 
-### 5.2 当前后端可用接口（runeshop `a3b66e8`，2026-12-08）
+### 5.2 当前后端可用接口（runeshop `0066afc`，2026-12-08）
 
 下面列出的就是**当前全部可用接口**；没列出的接口后端还没做。
 最近新增：
@@ -305,9 +305,6 @@ type Api<T> = {
 
 暂不可用（后端尚未实现）：
 
-- `DELETE /merchant/shop/logo`
-- `GET /merchant/overview`
-- `/merchant/products?forced_off_shelf=true`
 - 员工 / 角色详情接口
 - 商品类目 / 品牌筛选
 - 通知中心
@@ -335,6 +332,7 @@ type Api<T> = {
 | GET | `/merchant/shop` | `{id, name, description, logo_url, status, created_at, updated_at}` |
 | PATCH | `/merchant/shop` | `{description}`；≤500 字；空串 = 清空 |
 | POST | `/merchant/shop/logo` | 原始图片字节，≤5 MB；返回 `{logo_url}` |
+| DELETE | `/merchant/shop/logo` | 无 body；幂等；成功后 `logo_url` 为空串 |
 
 **字典（只读）**
 
@@ -349,7 +347,7 @@ type Api<T> = {
 
 | 方法 | gateway 路径 | 说明 |
 |---|---|---|
-| GET | `/merchant/products?status=&archived=&keyword=&page=&page_size=` | 本店商品列表 + 价格区间 / SKU 数 / 封面；`keyword` 匹配商品名 / 副标题 / SKU 编码 |
+| GET | `/merchant/products?status=&archived=&forced_off_shelf=&keyword=&page=&page_size=` | 本店商品列表 + 价格区间 / SKU 数 / 封面；`keyword` 匹配商品名 / 副标题 / SKU 编码；`forced_off_shelf=true` 只看被强制下架（不含归档） |
 | GET | `/merchant/products/{id}` | 商品详情：图集 / SKU / 参数 / 类目 / 品牌，以及 `forced_off_shelf` / `forced_off_shelf_reason` / `forced_off_shelf_at` / `forced_off_shelf_by` |
 | POST | `/merchant/products/images` | 原始图片字节，≤5 MB；返回 `{image_key, image_url}` |
 | POST | `/merchant/products` | 创建商品：图片 + SKU + 参数一个事务；固定 `draft` |
@@ -364,6 +362,16 @@ type Api<T> = {
 | POST | `/merchant/products/{id}/off-shelf` | 下架（幂等） |
 | POST | `/merchant/products/{id}/archive` | 归档；禁止编辑 / 上下架 / SKU 操作 |
 | POST | `/merchant/products/{id}/restore` | 恢复；不自动上架 |
+
+**概览**
+
+| 方法 | gateway 路径 | 说明 |
+|---|---|---|
+| GET | `/merchant/overview` | 登录即可；`{products:{draft,on_sale,off_shelf,archived}, staff:{active,disabled,pending}, roles, forced_off_shelf}` |
+
+- 商品状态计数不含归档；`archived` 单独统计
+- 员工计数排除店主；`roles` = owner + 本店自建组
+- `forced_off_shelf` 只数未归档、仍带强制下架标记的商品
 
 **员工 / 角色组**
 
@@ -620,7 +628,7 @@ import { Moon } from "nsh-icon-tabler";
 - [ ] 手工验收：邮件邀请 → 设密 → 登录 → 登出
 - [ ] 第一版跑通后 commit
 
-接后端最新接口（runeshop `a3b66e8`，2026-12-08）：
+接后端最新接口（runeshop `0066afc`，2026-12-08）：
 
 - [x] 壳对齐 + Toast / 统一错误文案 / 头像组件
 - [x] 强制改密页：`must_change_password = true` / 业务接口 `1008` → 只显示改密
