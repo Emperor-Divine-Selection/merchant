@@ -75,8 +75,8 @@ export function SecurityPanel() {
         </Text>
       </View>
 
-      <View class="flex-row items-start gap-8">
-        <View class="max-w-[520px] flex-1 gap-4">
+      <View class="flex-row flex-wrap items-start gap-8">
+        <View class="max-w-[520px] flex-1 gap-4" style={{ minWidth: 280 }}>
           <FormRow label="当前密码">
             <Input
               testID="account-old-password"
@@ -120,7 +120,7 @@ export function SecurityPanel() {
           }
         </View>
 
-        <View class="w-[300px] shrink-0 gap-2 border-l border-border pl-6">
+        <View class="w-[280px] shrink-0 gap-2">
           <Text class="text-sm font-medium text-foreground">
             修改后会发生什么
           </Text>

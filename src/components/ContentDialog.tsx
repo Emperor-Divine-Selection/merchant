@@ -1,4 +1,4 @@
-import { cleanup, signal, type JSX } from "nsh";
+import { cleanup, signal, windowSize, type JSX } from "nsh";
 import { Dialog } from "nsh/base";
 
 /** 与 Sidebar / TopBar 的实际尺寸保持一致。 */
@@ -26,6 +26,7 @@ export function ContentDialog(props: {
   cleanup(() => clearTimeout(timer));
 
   const visible = () => entered() && !(props.closing?.() ?? false);
+  const maxWidth = Math.max(280, windowSize().width - 280);
 
   return (
     <Dialog
@@ -37,6 +38,7 @@ export function ContentDialog(props: {
       style={{
         transitionDuration: "150ms",
         transitionTimingFunction: "ease-out",
+        maxWidth,
       }}
       backdropClass={`bg-black/60 transition-opacity ease-out ${
         visible() ? "opacity-100" : "opacity-0"

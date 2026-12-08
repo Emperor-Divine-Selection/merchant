@@ -107,3 +107,18 @@ export function groupForRoute(route: Route | undefined): NavGroup | undefined {
     group.items.some((item) => item.route.name === route.name),
   );
 }
+
+/** 侧栏高亮用的导航 key：商品详情 / 编辑 / 新建都归到商品列表。 */
+export function navKeyForRoute(route: Route | undefined): Route["name"] {
+  if (route === undefined) {
+    return "dashboard";
+  }
+  if (
+    route.name === "product" ||
+    route.name === "product-edit" ||
+    route.name === "product-create"
+  ) {
+    return "products";
+  }
+  return route.name;
+}

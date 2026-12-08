@@ -4,7 +4,7 @@ import { createNavStack, type NavStackState } from "nsh/base";
 import { Routes } from "../components/Routes";
 import { Sidebar } from "../components/Sidebar";
 import { TopBar } from "../components/TopBar";
-import { groupForRoute } from "../router/navigation";
+import { groupForRoute, navKeyForRoute } from "../router/navigation";
 import {
   createInitialRoutes,
   routeTitle,
@@ -50,7 +50,7 @@ export function AppShell() {
   return (
     <View class="flex-1 flex-row bg-background">
       <Sidebar
-        active={currentRoute(nav)?.name ?? "dashboard"}
+        active={navKeyForRoute(currentRoute(nav))}
         user={user}
         signingOut={signingOut()}
         onNavigate={(route) => nav.setRoutes([route])}
