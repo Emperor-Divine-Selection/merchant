@@ -367,6 +367,8 @@ type Api<T> = {
 |---|---|---|
 | GET | `/merchant/audit-logs?action=&actor_id=&target_type=&target_id=&from=&to=&page=&page_size=` | 只含本店；`detail` 是 JSON 对象；`from` / `to` 用 RFC3339 |
 
+- 商品改价 / 上下架 / 归档 / 恢复已写入 `catalog_audit_logs`，但商户端暂时没有查询接口；运营端 `catalog-audit-logs` 可查
+
 - 前端路径统一加 `/api` 前缀：`/api/merchant/...`，Caddy 会剥掉 `/api`
 - **设密成功不自动登录**：回到登录页，用新密码登录
 - `session_merchant` 是 httpOnly Cookie；JS 不持有 token
