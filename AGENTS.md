@@ -294,7 +294,24 @@ type Api<T> = {
 - `data` 失败为 `null`；`meta` 是 `{}` 不是 `null`
 - 时间 RFC3339 UTC；ID 是 UUID v7
 
-### 5.2 商户端接口
+### 5.2 当前后端可用接口（runeshop `a3b66e8`，2026-12-08）
+
+下面列出的就是**当前全部可用接口**；没列出的接口后端还没做。
+最近新增：
+
+- `GET /merchant/catalog-audit-logs`：本店商品 / SKU 审计
+- 审计名称快照 `actor_name` / `target_name`、`keyword` 搜索、`GET /merchant/audit-meta`
+- 商户审计 `from_date` / `to_date`（东八区，含首尾两天）
+
+暂不可用（后端尚未实现）：
+
+- `DELETE /merchant/shop/logo`
+- `GET /merchant/overview`
+- `/merchant/products?forced_off_shelf=true`
+- 员工 / 角色详情接口
+- 商品类目 / 品牌筛选
+- 通知中心
+- 库存 / 订单
 
 后端最新进度以 `../runeshop/AGENTS.md` §0 / §7 为准；下面是 merchant 要用的路径。
 
