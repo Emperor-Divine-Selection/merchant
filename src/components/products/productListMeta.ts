@@ -8,7 +8,7 @@ export const PRODUCT_STATUS_TABS: FilterTab<ProductStatusFilter>[] = [
   { value: "", label: "全部" },
   { value: "draft", label: "草稿" },
   { value: "on_sale", label: "在售" },
-  { value: "off_shelf", label: "已下架" },
+  { value: "off_shelf", label: "下架" },
 ];
 
 export const PRODUCT_SKELETON_COLUMNS: SkeletonColumn[] = [

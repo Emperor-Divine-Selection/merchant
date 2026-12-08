@@ -9,7 +9,7 @@ type ProductStatusMeta = {
 const STATUS_META: Record<ProductStatus, ProductStatusMeta> = {
   draft: { label: "草稿", tone: "neutral" },
   on_sale: { label: "在售", tone: "success" },
-  off_shelf: { label: "已下架", tone: "warning" },
+  off_shelf: { label: "下架", tone: "warning" },
 };
 
 export function ProductStatusBadge(props: { status: ProductStatus }) {

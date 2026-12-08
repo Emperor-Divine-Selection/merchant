@@ -8,7 +8,7 @@ export const STAFF_STATUS_TABS: FilterTab<StaffStatusFilter>[] = [
   { value: "", label: "全部" },
   { value: "active", label: "正常" },
   { value: "pending", label: "待激活" },
-  { value: "disabled", label: "已停用" },
+  { value: "disabled", label: "停用" },
 ];
 
 export const STAFF_SKELETON_COLUMNS: SkeletonColumn[] = [

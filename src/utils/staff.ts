@@ -11,5 +11,5 @@ export function staffStatusMeta(status: StaffStatus): {
   if (status === "pending") {
     return { tone: "warning", label: "待激活" };
   }
-  return { tone: "danger", label: "已停用" };
+  return { tone: "danger", label: "停用" };
 }
