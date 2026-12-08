@@ -3,6 +3,7 @@ import { Scroll, Text, View } from "nsh";
 import type { MerchantAuditLog } from "../../api/types";
 import {
   auditActionLabel,
+  auditDetailEntries,
   auditTargetLabel,
 } from "../../utils/audit";
 import { formatDateTime } from "../../utils/format";
@@ -56,12 +57,34 @@ export function AuditDetailDialog(props: {
 
       <View class="gap-1">
         <Text class="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-          detail
+          附加详情
         </Text>
         <Scroll class="max-h-[240px] rounded-lg border border-border bg-background/40 p-3">
-          <Text class="font-mono text-[11px] leading-5 text-muted-foreground">
-            {JSON.stringify(props.log.detail, null, 2)}
-          </Text>
+          {() => {
+            const entries = auditDetailEntries(props.log.detail);
+            if (entries.length === 0) {
+              return (
+                <Text class="text-xs text-muted-foreground">
+                  这次操作没有附加详情
+                </Text>
+              );
+            }
+
+            return (
+              <View class="gap-2">
+                {entries.map((entry) => (
+                  <View class="flex-row items-start gap-3">
+                    <Text class="w-28 shrink-0 text-xs text-muted-foreground">
+                      {entry.label}
+                    </Text>
+                    <Text class="flex-1 font-mono text-[11px] leading-5 text-foreground">
+                      {entry.value}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            );
+          }}
         </Scroll>
       </View>
     </ContentDialog>
