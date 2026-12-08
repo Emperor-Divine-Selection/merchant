@@ -87,7 +87,7 @@ export function Login() {
         </Button>
       </View>
 
-      <View class="w-full max-w-[420px] gap-6 rounded-2xl border border-border bg-card p-8">
+      <View class="w-full max-w-[420px] gap-5 rounded-2xl border border-border bg-card p-8">
         <View class="items-center gap-2">
           <Text class="text-[11px] uppercase tracking-[0.5em] text-muted-foreground">
             runeshop
@@ -158,12 +158,12 @@ export function Login() {
               </View>
             </View>
           </View>
-        </View>
 
-        <View class="min-h-5">
-          {error() !== null ? (
-            <Text class="text-sm text-destructive">{error()}</Text>
-          ) : null}
+          {() =>
+            error() === null ? null : (
+              <Text class="text-sm text-destructive">{error()}</Text>
+            )
+          }
         </View>
 
         <Button
