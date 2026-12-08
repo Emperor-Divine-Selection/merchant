@@ -173,7 +173,7 @@ export function Staff() {
         </View>
       </View>
 
-      <View class="flex-row items-center justify-between gap-3">
+      <View class="flex-row flex-wrap items-center justify-between gap-3">
         <FilterTabs
           tabs={() => STAFF_STATUS_TABS}
           value={() => status()}

@@ -192,7 +192,7 @@ export function Products(props: {
         </View>
       </View>
 
-      <View class="flex-row items-center justify-between gap-3">
+      <View class="flex-row flex-wrap items-center justify-between gap-3">
         <FilterTabs
           tabs={() => PRODUCT_STATUS_TABS}
           value={() => status()}

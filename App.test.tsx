@@ -267,6 +267,52 @@ test("lists products and filters by status", async () => {
   await app.waitUntil(() => lastUrl.includes("status=on_sale"));
 });
 
+test("keeps list filters reachable in an 800px window", async () => {
+  const app = await open("./App.tsx", {
+    platform: "web",
+    width: 800,
+    height: 800,
+    network: {
+      "GET */api/merchant/auth/me": {
+        status: 200,
+        body: envelope(0, "ok", { ...merchant, permissions: ["*"] }),
+      },
+      "GET */api/merchant/products*": {
+        status: 200,
+        body: envelope(
+          0,
+          "ok",
+          { items: [] },
+          { total: 0, page: 1, page_size: 20 },
+        ),
+      },
+      "GET */api/merchant/staff?*": {
+        status: 200,
+        body: envelope(0, "ok", [], { total: 0, page: 1, page_size: 20 }),
+      },
+      "GET */api/merchant/roles": {
+        status: 200,
+        body: envelope(0, "ok", []),
+      },
+    },
+  });
+
+  function rightEdge(selector: string): number {
+    const layout = app.layout(selector);
+    expect(layout).not.toBeNull();
+    return (layout?.x ?? 0) + (layout?.width ?? 0);
+  }
+
+  await app.waitFor("id:sidebar-products");
+  await app.press("id:sidebar-products");
+  await app.waitFor("id:product-search");
+  expect(rightEdge("id:product-search")).toBeLessThanOrEqual(800);
+
+  await app.press("id:sidebar-staff");
+  await app.waitFor("id:staff-search");
+  expect(rightEdge("id:staff-search")).toBeLessThanOrEqual(800);
+});
+
 test("opens product detail and publishes", async () => {
   const productId = "0193a000-0000-7000-8000-000000000010";
   let published = false;
