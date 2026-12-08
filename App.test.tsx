@@ -1376,8 +1376,11 @@ test("views and filters audit logs", async () => {
   expect(app.texts()).toContain("员工 · 小李");
 
   await app.press("id:audit-detail-log-1");
-  await app.waitFor("text:merchant.staff.created");
+  await app.waitFor("text:审计详情");
   expect(app.texts()).toContain("10.0.0.8");
+  await app.press("id:audit-detail-technical");
+  await app.waitFor("text:操作码");
+  expect(app.texts()).toContain("merchant.staff.created");
   await app.press("id:audit-detail-close");
 
   await app.press("id:audit-action");

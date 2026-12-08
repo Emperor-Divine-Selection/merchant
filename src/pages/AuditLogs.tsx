@@ -222,6 +222,8 @@ export function AuditLogs() {
         return (
           <AuditDetailDialog
             log={log}
+            actorLabel={actorLabel(log.actor_id)}
+            targetLabel={targetLabel(log)}
             onClose={() => selected.set(null)}
           />
         );

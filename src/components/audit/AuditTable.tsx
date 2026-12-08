@@ -64,14 +64,9 @@ export function AuditTable(props: {
 
           if (cell.key === "action") {
             return (
-              <View class="gap-0.5">
-                <Text class="text-sm text-foreground">
-                  {auditActionLabel(log.action)}
-                </Text>
-                <Text class="truncate font-mono text-[10px] text-muted-foreground">
-                  {log.action}
-                </Text>
-              </View>
+              <Text class="truncate text-sm text-foreground">
+                {auditActionLabel(log.action)}
+              </Text>
             );
           }
 
