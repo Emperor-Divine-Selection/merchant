@@ -1,7 +1,7 @@
 import { Text, View } from "nsh";
 import { Button, DataTable, type DataTableColumn } from "nsh/base";
 
-import type { MerchantAuditLog } from "../../api/types";
+import type { MerchantAuditRow } from "../../utils/audit";
 import { formatDateTime } from "../../utils/format";
 
 const COLUMNS: DataTableColumn[] = [
@@ -14,10 +14,10 @@ const COLUMNS: DataTableColumn[] = [
 ];
 
 export function AuditTable(props: {
-  rows: MerchantAuditLog[];
+  rows: MerchantAuditRow[];
   actionLabel: (code: string) => string;
   targetLabel: (code: string) => string;
-  onOpen: (log: MerchantAuditLog) => void;
+  onOpen: (log: MerchantAuditRow) => void;
 }) {
   return (
     <View class="min-h-0 flex-1">
@@ -56,7 +56,7 @@ export function AuditTable(props: {
           if (cell.key === "created_at") {
             return (
               <Text class="text-xs text-muted-foreground">
-                {formatDateTime(log.created_at)}
+                {formatDateTime(log.createdAt)}
               </Text>
             );
           }
@@ -72,16 +72,16 @@ export function AuditTable(props: {
           if (cell.key === "actor") {
             return (
               <Text class="truncate text-sm text-foreground">
-                {log.actor_name || "未知操作者"}
+                {log.actorName || "未知操作者"}
               </Text>
             );
           }
 
           if (cell.key === "target") {
-            const label = props.targetLabel(log.target_type);
+            const label = props.targetLabel(log.targetType);
             return (
               <Text class="truncate text-sm text-foreground">
-                {log.target_name ? `${label} · ${log.target_name}` : label}
+                {log.targetName ? `${label} · ${log.targetName}` : label}
               </Text>
             );
           }

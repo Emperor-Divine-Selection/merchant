@@ -1,4 +1,4 @@
-import { signal, Text, type JSX, View } from "nsh";
+import { effect, signal, Text, type JSX, View } from "nsh";
 import {
   Button,
   DatePicker,
@@ -93,6 +93,7 @@ function renderCalendarItem(entry: CalendarEntry): JSX.Element {
 }
 
 export function AuditFilters(props: {
+  scope: () => string;
   actions: () => MerchantAuditActionMeta[];
   targetTypes: () => MerchantAuditTargetTypeMeta[];
   onSearch: (query: ListMerchantAuditLogsQuery) => void;
@@ -102,6 +103,15 @@ export function AuditFilters(props: {
   const targetType = signal("");
   const from = signal("");
   const to = signal("");
+
+  effect(() => {
+    props.scope();
+    keyword.set("");
+    action.set("");
+    targetType.set("");
+    from.set("");
+    to.set("");
+  });
 
   function showDate(value: string): string {
     return value ? value.replaceAll("-", "/") : "";

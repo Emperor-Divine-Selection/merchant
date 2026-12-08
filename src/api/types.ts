@@ -300,6 +300,27 @@ export interface ListMerchantAuditLogsQuery {
   page_size?: number;
 }
 
+export interface MerchantCatalogAuditLog {
+  id: string;
+  actor_id: string;
+  actor_name: string;
+  action: string;
+  target_type: string;
+  target_id: string;
+  target_name: string;
+  detail: Record<string, unknown>;
+  ip: string;
+  user_agent: string;
+  created_at: string;
+}
+
+export interface MerchantCatalogAuditLogList {
+  items: MerchantCatalogAuditLog[];
+  meta: Meta;
+}
+
+export type MerchantAuditTab = "identity" | "catalog";
+
 export interface MerchantAuditActionMeta {
   code: string;
   label: string;

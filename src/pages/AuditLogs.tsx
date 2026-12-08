@@ -4,22 +4,34 @@ import { ApiError } from "../api/client";
 import {
   getMerchantAuditMeta,
   listMerchantAuditLogs,
+  listMerchantCatalogAuditLogs,
 } from "../api/merchant-audit";
 import type {
   ListMerchantAuditLogsQuery,
-  MerchantAuditLog,
+  MerchantAuditTab,
+  Meta,
 } from "../api/types";
 import { AuditDetailDialog } from "../components/audit/AuditDetailDialog";
 import { AuditFilters } from "../components/audit/AuditFilters";
 import { AuditTable } from "../components/audit/AuditTable";
+import { FilterTabs } from "../components/list/FilterTabs";
 import { ListEmpty } from "../components/list/ListEmpty";
 import { ListError } from "../components/list/ListError";
 import { TableSkeleton } from "../components/list/TableSkeleton";
 import { TablePagination } from "../components/TablePagination";
 import { auth } from "../stores/auth";
+import {
+  toMerchantAuditRow,
+  type MerchantAuditRow,
+} from "../utils/audit";
 import { apiErrorMessage } from "../utils/api-error";
 
 const PAGE_SIZE = 20;
+
+const TABS: { value: MerchantAuditTab; label: string }[] = [
+  { value: "identity", label: "身份审计" },
+  { value: "catalog", label: "商品审计" },
+];
 
 const SKELETON_COLUMNS = [
   { label: "时间", widthClass: "w-[140px]" },
@@ -30,24 +42,43 @@ const SKELETON_COLUMNS = [
   { label: "详情", widthClass: "w-[60px]" },
 ];
 
+type AuditPage = { items: MerchantAuditRow[]; meta: Meta };
+
 export function AuditLogs() {
+  const tab = signal<MerchantAuditTab>("identity");
   const filters = signal<ListMerchantAuditLogsQuery>({});
   const page = signal(1);
   const pageSize = signal(PAGE_SIZE);
-  const selected = signal<MerchantAuditLog | null>(null);
+  const selected = signal<MerchantAuditRow | null>(null);
 
   const logs = resource(
     () => ({
-      ...filters(),
+      tab: tab(),
+      filters: filters(),
       page: page(),
       pageSize: pageSize(),
     }),
-    (query) =>
-      listMerchantAuditLogs({
-        ...query,
-        page: query.page,
-        page_size: query.pageSize,
-      }),
+    async ({ tab, filters, page, pageSize }): Promise<AuditPage> => {
+      const query: ListMerchantAuditLogsQuery = {
+        ...filters,
+        page,
+        page_size: pageSize,
+      };
+
+      if (tab === "catalog") {
+        const result = await listMerchantCatalogAuditLogs(query);
+        return {
+          items: result.items.map(toMerchantAuditRow),
+          meta: result.meta,
+        };
+      }
+
+      const result = await listMerchantAuditLogs(query);
+      return {
+        items: result.items.map(toMerchantAuditRow),
+        meta: result.meta,
+      };
+    },
   );
 
   const items = computed(() => logs()?.items ?? []);
@@ -75,6 +106,23 @@ export function AuditLogs() {
     }
   });
 
+  function actionsFor(scope: MerchantAuditTab) {
+    return (meta()?.actions ?? [])
+      .filter((action) => action.scope === scope)
+      .sort((left, right) =>
+        left.label.localeCompare(right.label, "zh-CN"),
+      );
+  }
+
+  function targetTypesFor(scope: MerchantAuditTab) {
+    const codes = new Set(
+      actionsFor(scope).flatMap((action) => action.target_types),
+    );
+    return (meta()?.target_types ?? []).filter((target) =>
+      codes.has(target.code),
+    );
+  }
+
   function actionLabel(code: string): string {
     return (
       meta()?.actions.find((action) => action.code === code)?.label ?? code
@@ -86,6 +134,16 @@ export function AuditLogs() {
       meta()?.target_types.find((target) => target.code === code)?.label ??
       code
     );
+  }
+
+  function switchTab(next: MerchantAuditTab) {
+    if (tab() === next) {
+      return;
+    }
+    tab.set(next);
+    filters.set({});
+    page.set(1);
+    selected.set(null);
   }
 
   function search(query: ListMerchantAuditLogsQuery) {
@@ -140,9 +198,18 @@ export function AuditLogs() {
         </View>
       </View>
 
+      <FilterTabs
+        tabs={() => TABS}
+        value={tab}
+        onChange={switchTab}
+        testIDPrefix="audit-tab"
+        accessibilityLabel="审计范围"
+      />
+
       <AuditFilters
-        actions={() => meta()?.actions ?? []}
-        targetTypes={() => meta()?.target_types ?? []}
+        scope={() => tab()}
+        actions={() => actionsFor(tab())}
+        targetTypes={() => targetTypesFor(tab())}
         onSearch={search}
       />
 
@@ -167,8 +234,16 @@ export function AuditLogs() {
         if (items().length === 0) {
           return (
             <ListEmpty
-              title="没有审计记录"
-              description="员工、角色组等写操作会记录在这里"
+              title={
+                tab() === "identity"
+                  ? "暂无身份审计记录"
+                  : "暂无商品审计记录"
+              }
+              description={
+                tab() === "identity"
+                  ? "员工、角色组等写操作会记录在这里"
+                  : "商品、SKU 的写操作会记录在这里"
+              }
             />
           );
         }

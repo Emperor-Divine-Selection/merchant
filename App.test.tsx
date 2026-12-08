@@ -1293,6 +1293,7 @@ test("manages role groups", async () => {
 
 test("views and filters audit logs", async () => {
   let lastUrl = "";
+  let lastCatalogUrl = "";
 
   const log = {
     id: "log-1",
@@ -1308,6 +1309,20 @@ test("views and filters audit logs", async () => {
     ip: "10.0.0.8",
     user_agent: "test/1.0",
     created_at: "2026-12-02T00:00:00Z",
+  };
+
+  const catalogLog = {
+    id: "log-2",
+    actor_id: merchant.id,
+    actor_name: "小王",
+    action: "merchant.product.published",
+    target_type: "product",
+    target_id: "0193a000-0000-7000-8000-000000000100",
+    target_name: "青瓷杯",
+    detail: { name: "青瓷杯" },
+    ip: "10.0.0.9",
+    user_agent: "test/1.0",
+    created_at: "2026-12-03T00:00:00Z",
   };
 
   const app = await open("./App.tsx", {
@@ -1372,9 +1387,30 @@ test("views and filters audit logs", async () => {
               scope: "identity",
               target_types: ["merchant"],
             },
+            {
+              code: "merchant.product.published",
+              label: "商品上架",
+              scope: "catalog",
+              target_types: ["product"],
+            },
           ],
-          target_types: [{ code: "merchant", label: "员工" }],
+          target_types: [
+            { code: "merchant", label: "员工" },
+            { code: "product", label: "商品" },
+          ],
         }),
+      },
+      "GET */api/merchant/catalog-audit-logs*": (request: StubRequest) => {
+        lastCatalogUrl = request.url;
+        return {
+          status: 200,
+          body: envelope(
+            0,
+            "ok",
+            [catalogLog],
+            { total: 1, page: 1, page_size: 20 },
+          ),
+        };
       },
       "GET */api/merchant/audit-logs*": (request: StubRequest) => {
         lastUrl = request.url;
@@ -1411,6 +1447,20 @@ test("views and filters audit logs", async () => {
   await app.waitUntil(() => lastUrl.includes("action=merchant.staff.disabled"));
   expect(lastUrl).toContain("page=1");
   expect(lastUrl).toContain("page_size=20");
+
+  await app.press("id:audit-tab-catalog");
+  await app.waitFor("text:商品 · 青瓷杯");
+  expect(app.texts()).toContain("商品上架");
+  expect(app.texts()).not.toContain("创建员工");
+
+  await app.press("id:audit-action");
+  await app.press("text:商品上架 >> nth=1");
+  await app.press("id:audit-search");
+  await app.waitUntil(() =>
+    lastCatalogUrl.includes("action=merchant.product.published"),
+  );
+  expect(lastCatalogUrl).toContain("page=1");
+  expect(lastCatalogUrl).toContain("page_size=20");
 });
 
 test("logs in, shows the shop, and logs out", async () => {

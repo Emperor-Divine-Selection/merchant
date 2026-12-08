@@ -1,3 +1,8 @@
+import type {
+  MerchantAuditLog,
+  MerchantCatalogAuditLog,
+} from "../api/types";
+
 const DETAIL_LABELS: Record<string, string> = {
   username: "账号",
   email: "邮箱",
@@ -50,4 +55,50 @@ export function auditDetailEntries(
     label: DETAIL_LABELS[key] ?? key,
     value: formatDetailValue(value),
   }));
+}
+
+export type MerchantAuditRow = {
+  id: string;
+  scope: string;
+  shopId: string;
+  actorId: string;
+  actorName: string;
+  action: string;
+  targetType: string;
+  targetId: string;
+  targetName: string;
+  detail: Record<string, unknown>;
+  ip: string;
+  userAgent: string;
+  createdAt: string;
+};
+
+export function toMerchantAuditRow(
+  log: MerchantAuditLog | MerchantCatalogAuditLog,
+): MerchantAuditRow {
+  return {
+    id: log.id,
+    scope: "scope" in log ? log.scope : "catalog",
+    shopId: "shop_id" in log ? log.shop_id : "",
+    actorId: log.actor_id,
+    actorName: log.actor_name,
+    action: log.action,
+    targetType: log.target_type,
+    targetId: log.target_id,
+    targetName: log.target_name,
+    detail: log.detail,
+    ip: log.ip,
+    userAgent: log.user_agent,
+    createdAt: log.created_at,
+  };
+}
+
+export function auditScopeLabel(scope: string): string {
+  if (scope === "merchant") {
+    return "商户";
+  }
+  if (scope === "catalog") {
+    return "商品";
+  }
+  return scope || "—";
 }

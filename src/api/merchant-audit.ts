@@ -4,6 +4,8 @@ import type {
   MerchantAuditLog,
   MerchantAuditLogList,
   MerchantAuditMeta,
+  MerchantCatalogAuditLog,
+  MerchantCatalogAuditLogList,
 } from "./types";
 
 function buildQuery(query: ListMerchantAuditLogsQuery): string {
@@ -40,6 +42,19 @@ export async function listMerchantAuditLogs(
 ): Promise<MerchantAuditLogList> {
   const envelope = await request<MerchantAuditLog[]>(
     `${API_PREFIX}/merchant/audit-logs${buildQuery(query)}`,
+  );
+
+  return {
+    items: envelope.data ?? [],
+    meta: envelope.meta,
+  };
+}
+
+export async function listMerchantCatalogAuditLogs(
+  query: ListMerchantAuditLogsQuery = {},
+): Promise<MerchantCatalogAuditLogList> {
+  const envelope = await request<MerchantCatalogAuditLog[]>(
+    `${API_PREFIX}/merchant/catalog-audit-logs${buildQuery(query)}`,
   );
 
   return {
