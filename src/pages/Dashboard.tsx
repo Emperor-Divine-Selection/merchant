@@ -1,10 +1,12 @@
-import { Scroll, Text, View } from "nsh";
+import { resource, Scroll, Text, View } from "nsh";
 import { Button } from "nsh/base";
 
 import type { Route } from "../router/routes";
+import { fetchMerchantShop } from "../api/merchant-shop";
+import { EntityAvatar } from "../components/EntityAvatar";
+import { StatusPill } from "../components/StatusPill";
 import { auth } from "../stores/auth";
 import { roleLabel } from "../utils/merchant";
-import { StatusPill } from "../components/StatusPill";
 
 function InfoField(props: { label: string; value: string }) {
   return (
@@ -34,11 +36,28 @@ function QuickAction(props: {
 
 export function Dashboard(props: { onNavigate: (route: Route) => void }) {
   const user = auth.currentUser();
+  const shop = resource(() => fetchMerchantShop());
   if (user === null) {
     return null;
   }
 
   const owner = user.permissions.includes("*");
+
+  function shopStatusMeta():
+    | { tone: "success" | "danger" | "neutral"; label: string }
+    | null {
+    const status = shop()?.status;
+    if (status === "active") {
+      return { tone: "success", label: "正常" };
+    }
+    if (status === "frozen") {
+      return { tone: "danger", label: "冻结" };
+    }
+    if (status === "unspecified") {
+      return { tone: "neutral", label: "未设置" };
+    }
+    return null;
+  }
 
   return (
     <Scroll class="flex-1">
@@ -56,14 +75,34 @@ export function Dashboard(props: { onNavigate: (route: Route) => void }) {
         </View>
 
         <View class="flex-row items-center gap-4 rounded-xl border border-border bg-card p-6">
-          <View class="h-12 w-12 items-center justify-center rounded-full bg-muted">
-            <Text class="text-lg font-semibold text-primary">
-              {user.shop_name.slice(0, 1) || "店"}
-            </Text>
-          </View>
-          <View class="gap-1">
-            <Text class="text-xl font-semibold text-foreground">
-              {user.shop_name}
+          <EntityAvatar
+            name={shop()?.name ?? user.shop_name}
+            url={shop()?.logo_url ?? ""}
+            class="h-12 w-12"
+            fallbackClass="text-lg"
+          />
+          <View class="min-w-0 flex-1 gap-1">
+            <View class="flex-row items-center gap-2.5">
+              <Text class="truncate text-xl font-semibold text-foreground">
+                {shop()?.name ?? user.shop_name}
+              </Text>
+              {() => {
+                const meta = shopStatusMeta();
+                return meta === null ? null : (
+                  <StatusPill tone={meta.tone} label={meta.label} />
+                );
+              }}
+            </View>
+            <Text class="truncate text-xs text-muted-foreground">
+              {() => {
+                const data = shop();
+                if (data === undefined) {
+                  return shop.loading()
+                    ? "正在读取店铺资料…"
+                    : "店铺资料暂不可用";
+                }
+                return data.description || "还没有店铺简介";
+              }}
             </Text>
             <Text class="text-xs text-muted-foreground">
               当前账号：{user.username} · {roleLabel(user)}
