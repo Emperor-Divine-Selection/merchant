@@ -10,7 +10,7 @@
 - 壳已对齐 operator：232px 侧栏、64px 顶栏、侧栏账号区、Toast、统一错误文案、头像组件。
 - 已接接口：认证、店铺、商品 / 字典、员工 / 角色组、审计。
 - UI 已按 operator 对齐：232 / 64 壳尺寸、48 行高、520 / 720 / 420 弹窗、所有模态框右上角 X。
-- 后端最新：runeshop `bcb17c2`（2026-12-07）。商户认证、店铺资料、商品全链路、字典读取、员工 / 角色组、审计查询都已就绪。
+- 后端最新：runeshop `17070ab`（2026-12-08）。商户认证、店铺资料、商品全链路、字典读取、员工 / 角色组、审计查询 / 名称快照 / audit-meta 都已就绪。
 - `must_change_password = true` 的账号登录后先进入强制改密页，不再卡在业务接口的 `1008`。
 - 账号资料页已通：昵称、头像上传/移除、主动改密；侧栏底部账号区进入。
 - 店铺资料页已通：店铺信息、状态、简介编辑、logo 上传；侧栏入口按 `shop.profile.view` 过滤。
@@ -365,7 +365,8 @@ type Api<T> = {
 
 | 方法 | gateway 路径 | 说明 |
 |---|---|---|
-| GET | `/merchant/audit-logs?action=&actor_id=&target_type=&target_id=&from=&to=&page=&page_size=` | 只含本店；`detail` 是 JSON 对象；`from` / `to` 用 RFC3339 |
+| GET | `/merchant/audit-logs?action=&actor_id=&target_type=&target_id=&keyword=&from=&to=&page=&page_size=` | 只含本店；返回 `actor_name` / `target_name`（写入时快照，旧记录空串）；`keyword` 匹配操作者名 / 对象名 / `detail`；`detail` 是 JSON 对象；`from` / `to` 用 RFC3339 |
+| GET | `/merchant/audit-meta` | 本店审计动作目录：`actions:[{code,label,scope,target_types}]` + `target_types:[{code,label}]`；`scope` 当前只有 `identity` |
 
 - 商品创建 / 编辑 / 图集 / 参数、SKU 新增 / 修改 / 删除、改价、上下架 / 归档 / 恢复已写入 `catalog_audit_logs`，但商户端暂时没有查询接口；运营端 `catalog-audit-logs` 可查
 
@@ -598,7 +599,7 @@ import { Moon } from "nsh-icon-tabler";
 - [ ] 手工验收：邮件邀请 → 设密 → 登录 → 登出
 - [ ] 第一版跑通后 commit
 
-接后端最新接口（runeshop `bcb17c2`，2026-12-07）：
+接后端最新接口（runeshop `17070ab`，2026-12-08）：
 
 - [x] 壳对齐 + Toast / 统一错误文案 / 头像组件
 - [x] 强制改密页：`must_change_password = true` / 业务接口 `1008` → 只显示改密
