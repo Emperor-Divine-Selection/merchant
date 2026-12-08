@@ -1,9 +1,10 @@
 import { computed, effect, resource, signal, Text, View } from "nsh";
 
 import { ApiError } from "../api/client";
-import { listMerchantAuditLogs } from "../api/merchant-audit";
-import { listMerchantRoles } from "../api/merchant-roles";
-import { listMerchantStaff } from "../api/merchant-staff";
+import {
+  getMerchantAuditMeta,
+  listMerchantAuditLogs,
+} from "../api/merchant-audit";
 import type {
   ListMerchantAuditLogsQuery,
   MerchantAuditLog,
@@ -17,7 +18,6 @@ import { TableSkeleton } from "../components/list/TableSkeleton";
 import { TablePagination } from "../components/TablePagination";
 import { auth } from "../stores/auth";
 import { apiErrorMessage } from "../utils/api-error";
-import { auditTargetLabel } from "../utils/audit";
 
 const PAGE_SIZE = 20;
 
@@ -56,23 +56,8 @@ export function AuditLogs() {
     Math.max(1, Math.ceil(total() / pageSize())),
   );
 
-  const staff = resource(() =>
-    auth.hasPermission("staff.view")
-      ? listMerchantStaff({ page: 1, page_size: 100 })
-      : Promise.resolve({ items: [], meta: {} }),
-  );
-  const roles = resource(() =>
-    auth.hasPermission("staff.role.manage")
-      ? listMerchantRoles()
-      : Promise.resolve([]),
-  );
+  const meta = resource(() => getMerchantAuditMeta());
 
-  const staffNames = computed(
-    () => new Map((staff()?.items ?? []).map((item) => [item.id, item.username])),
-  );
-  const roleNames = computed(
-    () => new Map((roles() ?? []).map((role) => [role.id, role.name])),
-  );
   const initialLoading = computed(
     () => logs.loading() && logs() === undefined,
   );
@@ -81,7 +66,7 @@ export function AuditLogs() {
   );
 
   effect(() => {
-    const failure = logs.error();
+    const failure = logs.error() ?? meta.error();
     if (
       failure instanceof ApiError &&
       (failure.code === 1002 || failure.code === 1008)
@@ -89,6 +74,19 @@ export function AuditLogs() {
       auth.refresh();
     }
   });
+
+  function actionLabel(code: string): string {
+    return (
+      meta()?.actions.find((action) => action.code === code)?.label ?? code
+    );
+  }
+
+  function targetLabel(code: string): string {
+    return (
+      meta()?.target_types.find((target) => target.code === code)?.label ??
+      code
+    );
+  }
 
   function search(query: ListMerchantAuditLogsQuery) {
     filters.set(query);
@@ -125,26 +123,6 @@ export function AuditLogs() {
     );
   }
 
-  const selfId = auth.currentUser()?.id ?? "";
-
-  const actorLabel = (actorId: string): string =>
-    actorId === selfId ? "本人" : (staffNames().get(actorId) ?? "其他账号");
-
-  const targetLabel = (log: MerchantAuditLog): string => {
-    const staffTarget =
-      log.target_type === "merchant_staff" ||
-      (log.target_type === "merchant" && staffNames().has(log.target_id));
-    const base = staffTarget
-      ? "员工"
-      : auditTargetLabel(log.target_type) || "—";
-    const name = staffTarget
-      ? staffNames().get(log.target_id)
-      : log.target_type === "merchant_role"
-        ? roleNames().get(log.target_id)
-        : undefined;
-    return name === undefined ? base : `${base} · ${name}`;
-  };
-
   return (
     <View class="w-full flex-1 gap-4 bg-background p-6">
       <View class="flex-row items-end justify-between">
@@ -162,7 +140,11 @@ export function AuditLogs() {
         </View>
       </View>
 
-      <AuditFilters onSearch={search} />
+      <AuditFilters
+        actions={() => meta()?.actions ?? []}
+        targetTypes={() => meta()?.target_types ?? []}
+        onSearch={search}
+      />
 
       {() => {
         if (initialLoading()) {
@@ -174,7 +156,7 @@ export function AuditLogs() {
           return (
             <ListError
               message={apiErrorMessage(failure, "审计日志加载失败", {
-                1003: "过滤条件不合法，请检查 UUID 和时间格式",
+                1003: "筛选条件不合法，请检查日期或关键词",
                 1005: "没有查看审计日志的权限",
               })}
               onRetry={refresh}
@@ -195,7 +177,7 @@ export function AuditLogs() {
           <View class="min-h-0 flex-1 gap-3">
             <AuditTable
               rows={items()}
-              actorLabel={actorLabel}
+              actionLabel={actionLabel}
               targetLabel={targetLabel}
               onOpen={selected.set}
             />
@@ -222,8 +204,8 @@ export function AuditLogs() {
         return (
           <AuditDetailDialog
             log={log}
-            actorLabel={actorLabel(log.actor_id)}
-            targetLabel={targetLabel(log)}
+            actionLabel={actionLabel}
+            targetLabel={targetLabel}
             onClose={() => selected.set(null)}
           />
         );

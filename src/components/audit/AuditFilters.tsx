@@ -2,6 +2,7 @@ import { signal, Text, type JSX, View } from "nsh";
 import {
   Button,
   DatePicker,
+  Input,
   Select,
   type CalendarEntry,
   type DatePickerValue,
@@ -15,12 +16,11 @@ import {
   ChevronRight,
 } from "nsh-icon-tabler";
 
-import type { ListMerchantAuditLogsQuery } from "../../api/types";
-import {
-  auditActionLabel,
-  auditActionOptions,
-  auditTargetOptions,
-} from "../../utils/audit";
+import type {
+  ListMerchantAuditLogsQuery,
+  MerchantAuditActionMeta,
+  MerchantAuditTargetTypeMeta,
+} from "../../api/types";
 import { FormField } from "../forms/FormBits";
 
 function dayStart(value: string): string {
@@ -93,8 +93,11 @@ function renderCalendarItem(entry: CalendarEntry): JSX.Element {
 }
 
 export function AuditFilters(props: {
+  actions: () => MerchantAuditActionMeta[];
+  targetTypes: () => MerchantAuditTargetTypeMeta[];
   onSearch: (query: ListMerchantAuditLogsQuery) => void;
 }) {
+  const keyword = signal("");
   const action = signal("");
   const targetType = signal("");
   const from = signal("");
@@ -141,6 +144,7 @@ export function AuditFilters(props: {
 
   function search() {
     props.onSearch({
+      keyword: keyword().trim(),
       action: action(),
       target_type: targetType(),
       from: dayStart(from().trim()),
@@ -149,6 +153,7 @@ export function AuditFilters(props: {
   }
 
   function clear() {
+    keyword.set("");
     action.set("");
     targetType.set("");
     from.set("");
@@ -158,49 +163,74 @@ export function AuditFilters(props: {
 
   const actionItems = () => [
     { value: "", title: "全部动作" },
-    ...auditActionOptions(),
+    ...props.actions().map((item) => ({
+      value: item.code,
+      title: item.label,
+    })),
   ];
 
   const targetItems = () => [
     { value: "", title: "全部目标" },
-    ...auditTargetOptions(),
+    ...props.targetTypes().map((item) => ({
+      value: item.code,
+      title: item.label,
+    })),
   ];
+
+  const actionText = () =>
+    action() === ""
+      ? "全部动作"
+      : (props.actions().find((item) => item.code === action())?.label ??
+        action());
+
+  const targetText = () =>
+    targetType() === ""
+      ? "全部目标"
+      : (props.targetTypes().find((item) => item.code === targetType())
+          ?.label ?? targetType());
 
   return (
     <View class="gap-3 rounded-xl border border-border bg-card p-4">
       <View class="flex-row flex-wrap items-end gap-3">
         <View class="w-[220px]">
+          <FormField label="搜索">
+            <Input
+              testID="audit-keyword"
+              value={keyword()}
+              onChange={({ value }) => keyword.set(value)}
+              onSubmit={search}
+              placeholder="操作者 / 对象名称"
+              maxLength={80}
+              class="rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary"
+            />
+          </FormField>
+        </View>
+
+        <View class="w-[200px]">
           <FormField label="动作">
             {() => {
-              const current = action();
               return (
-                <Each of={[current]} key={(value) => value}>
-                  {(value) => (
-                    <Select
-                      testID="audit-action"
-                      value={value()}
-                      items={actionItems()}
-                      onChange={({ value: next }) =>
-                        action.set(next ?? "")
-                      }
-                      popupClass="w-[280px] rounded-lg border border-border bg-popover p-1 shadow-lg"
-                      listClass="gap-0.5"
-                      itemClass="rounded-md px-2.5 py-2 text-xs text-muted-foreground hover:bg-muted selected:bg-muted selected:text-foreground"
-                      trigger={
-                        <View class="flex-row items-center justify-between rounded-lg border border-border bg-background px-3 py-2">
-                          <Text class="text-xs text-foreground">
-                            {value() === ""
-                              ? "全部动作"
-                              : auditActionLabel(value())}
-                          </Text>
-                          <Text class="text-[10px] text-muted-foreground">
-                            ▾
-                          </Text>
-                        </View>
-                      }
-                    />
-                  )}
-                </Each>
+                <Select
+                  testID="audit-action"
+                  value={action()}
+                  items={actionItems()}
+                  onChange={({ value: next }) =>
+                    action.set(next ?? "")
+                  }
+                  popupClass="w-[280px] rounded-lg border border-border bg-popover p-1 shadow-lg"
+                  listClass="gap-0.5"
+                  itemClass="rounded-md px-2.5 py-2 text-xs text-muted-foreground hover:bg-muted selected:bg-muted selected:text-foreground"
+                  trigger={
+                    <View class="flex-row items-center justify-between rounded-lg border border-border bg-background px-3 py-2">
+                      <Text class="text-xs text-foreground">
+                        {actionText()}
+                      </Text>
+                      <Text class="text-[10px] text-muted-foreground">
+                        ▾
+                      </Text>
+                    </View>
+                  }
+                />
               );
             }}
           </FormField>
@@ -209,37 +239,28 @@ export function AuditFilters(props: {
         <View class="w-[160px]">
           <FormField label="目标">
             {() => {
-              const current = targetType();
               return (
-                <Each of={[current]} key={(value) => value}>
-                  {(value) => (
-                    <Select
-                      testID="audit-target-type"
-                      value={value()}
-                      items={targetItems()}
-                      onChange={({ value: next }) =>
-                        targetType.set(next ?? "")
-                      }
-                      popupClass="w-[200px] rounded-lg border border-border bg-popover p-1 shadow-lg"
-                      listClass="gap-0.5"
-                      itemClass="rounded-md px-2.5 py-2 text-xs text-muted-foreground hover:bg-muted selected:bg-muted selected:text-foreground"
-                      trigger={
-                        <View class="flex-row items-center justify-between rounded-lg border border-border bg-background px-3 py-2">
-                          <Text class="text-xs text-foreground">
-                            {value() === ""
-                              ? "全部目标"
-                              : (auditTargetOptions().find(
-                                  (item) => item.value === value(),
-                                )?.title ?? "全部目标")}
-                          </Text>
-                          <Text class="text-[10px] text-muted-foreground">
-                            ▾
-                          </Text>
-                        </View>
-                      }
-                    />
-                  )}
-                </Each>
+                <Select
+                  testID="audit-target-type"
+                  value={targetType()}
+                  items={targetItems()}
+                  onChange={({ value: next }) =>
+                    targetType.set(next ?? "")
+                  }
+                  popupClass="w-[200px] rounded-lg border border-border bg-popover p-1 shadow-lg"
+                  listClass="gap-0.5"
+                  itemClass="rounded-md px-2.5 py-2 text-xs text-muted-foreground hover:bg-muted selected:bg-muted selected:text-foreground"
+                  trigger={
+                    <View class="flex-row items-center justify-between rounded-lg border border-border bg-background px-3 py-2">
+                      <Text class="text-xs text-foreground">
+                        {targetText()}
+                      </Text>
+                      <Text class="text-[10px] text-muted-foreground">
+                        ▾
+                      </Text>
+                    </View>
+                  }
+                />
               );
             }}
           </FormField>

@@ -1299,9 +1299,11 @@ test("views and filters audit logs", async () => {
     scope: "merchant",
     shop_id: "shop-1",
     actor_id: merchant.id,
+    actor_name: "小王",
     action: "merchant.staff.created",
     target_type: "merchant",
     target_id: "0193a000-0000-7000-8000-000000000099",
+    target_name: "小李",
     detail: { username: "小李", role_id: "role-1" },
     ip: "10.0.0.8",
     user_agent: "test/1.0",
@@ -1354,6 +1356,26 @@ test("views and filters audit logs", async () => {
           },
         ]),
       },
+      "GET */api/merchant/audit-meta": {
+        status: 200,
+        body: envelope(0, "ok", {
+          actions: [
+            {
+              code: "merchant.staff.created",
+              label: "创建员工",
+              scope: "identity",
+              target_types: ["merchant"],
+            },
+            {
+              code: "merchant.staff.disabled",
+              label: "停用员工",
+              scope: "identity",
+              target_types: ["merchant"],
+            },
+          ],
+          target_types: [{ code: "merchant", label: "员工" }],
+        }),
+      },
       "GET */api/merchant/audit-logs*": (request: StubRequest) => {
         lastUrl = request.url;
         return {
@@ -1372,7 +1394,7 @@ test("views and filters audit logs", async () => {
   await app.waitFor("id:sidebar-audit-logs");
   await app.press("id:sidebar-audit-logs");
   await app.waitFor("text:创建员工");
-  expect(app.texts()).toContain("本人");
+  expect(app.texts()).toContain("小王");
   expect(app.texts()).toContain("员工 · 小李");
 
   await app.press("id:audit-detail-log-1");

@@ -1,8 +1,9 @@
-import { API_PREFIX, request } from "./client";
+import { ApiError, API_PREFIX, request } from "./client";
 import type {
   ListMerchantAuditLogsQuery,
   MerchantAuditLog,
   MerchantAuditLogList,
+  MerchantAuditMeta,
 } from "./types";
 
 function buildQuery(query: ListMerchantAuditLogsQuery): string {
@@ -13,6 +14,7 @@ function buildQuery(query: ListMerchantAuditLogsQuery): string {
     "actor_id",
     "target_type",
     "target_id",
+    "keyword",
     "from",
     "to",
   ] as const) {
@@ -44,4 +46,15 @@ export async function listMerchantAuditLogs(
     items: envelope.data ?? [],
     meta: envelope.meta,
   };
+}
+
+export async function getMerchantAuditMeta(): Promise<MerchantAuditMeta> {
+  const envelope = await request<MerchantAuditMeta>(
+    `${API_PREFIX}/merchant/audit-meta`,
+  );
+
+  if (envelope.data === null) {
+    throw new ApiError(5000, "读取成功但没有返回审计动作目录");
+  }
+  return envelope.data;
 }

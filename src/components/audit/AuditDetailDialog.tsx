@@ -2,10 +2,7 @@ import { Scroll, signal, Text, View } from "nsh";
 import { Button } from "nsh/base";
 
 import type { MerchantAuditLog } from "../../api/types";
-import {
-  auditActionLabel,
-  auditDetailEntries,
-} from "../../utils/audit";
+import { auditDetailEntries } from "../../utils/audit";
 import { formatDateTime } from "../../utils/format";
 import { ContentDialog } from "../ContentDialog";
 import { DialogCloseButton } from "../DialogCloseButton";
@@ -13,11 +10,18 @@ import { DetailField } from "../forms/FormBits";
 
 export function AuditDetailDialog(props: {
   log: MerchantAuditLog;
-  actorLabel: string;
-  targetLabel: string;
+  actionLabel: (code: string) => string;
+  targetLabel: (code: string) => string;
   onClose: () => void;
 }) {
   const technical = signal(false);
+  const actor = () => props.log.actor_name || "未知操作者";
+  const target = () => {
+    const label = props.targetLabel(props.log.target_type);
+    return props.log.target_name
+      ? `${label} · ${props.log.target_name}`
+      : label;
+  };
 
   return (
     <ContentDialog
@@ -38,10 +42,10 @@ export function AuditDetailDialog(props: {
             审计详情
           </Text>
           <Text class="text-lg text-foreground">
-            {auditActionLabel(props.log.action)}
+            {props.actionLabel(props.log.action)}
           </Text>
           <Text class="text-[11px] text-muted-foreground">
-            {formatDateTime(props.log.created_at)} · {props.actorLabel}
+            {formatDateTime(props.log.created_at)} · {actor()}
           </Text>
         </View>
         <DialogCloseButton
@@ -53,12 +57,12 @@ export function AuditDetailDialog(props: {
       <View class="rounded-xl border border-border bg-background/40 p-5">
         <View class="flex-row items-stretch gap-5">
           <View class="flex-1 gap-3">
-            <DetailField label="操作者" value={props.actorLabel} />
+            <DetailField label="操作者" value={actor()} />
             <DetailField
               label="操作"
-              value={auditActionLabel(props.log.action)}
+              value={props.actionLabel(props.log.action)}
             />
-            <DetailField label="对象" value={props.targetLabel} />
+            <DetailField label="对象" value={target()} />
             <DetailField label="IP" value={props.log.ip} mono />
           </View>
 

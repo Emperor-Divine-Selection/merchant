@@ -272,9 +272,11 @@ export interface MerchantAuditLog {
   scope: string;
   shop_id: string;
   actor_id: string;
+  actor_name: string;
   action: string;
   target_type: string;
   target_id: string;
+  target_name: string;
   detail: Record<string, unknown>;
   ip: string;
   user_agent: string;
@@ -291,10 +293,28 @@ export interface ListMerchantAuditLogsQuery {
   actor_id?: string;
   target_type?: string;
   target_id?: string;
+  keyword?: string;
   from?: string;
   to?: string;
   page?: number;
   page_size?: number;
+}
+
+export interface MerchantAuditActionMeta {
+  code: string;
+  label: string;
+  scope: "identity" | "catalog";
+  target_types: string[];
+}
+
+export interface MerchantAuditTargetTypeMeta {
+  code: string;
+  label: string;
+}
+
+export interface MerchantAuditMeta {
+  actions: MerchantAuditActionMeta[];
+  target_types: MerchantAuditTargetTypeMeta[];
 }
 
 export interface CategoryNode {
