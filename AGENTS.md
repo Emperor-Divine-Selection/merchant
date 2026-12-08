@@ -10,7 +10,7 @@
 - 壳已对齐 operator：232px 侧栏、64px 顶栏、侧栏账号区、Toast、统一错误文案、头像组件。
 - 已接接口：认证、店铺、商品 / 字典、员工 / 角色组、审计。
 - UI 已按 operator 对齐：232 / 64 壳尺寸、48 行高、520 / 720 / 420 弹窗、所有模态框右上角 X。
-- 后端最新：runeshop `0066afc`（2026-12-08）。商户认证、店铺资料、商品全链路、字典读取、员工 / 角色组、身份 / 商品审计、日期参数、audit-meta 都已就绪。
+- 后端最新：runeshop `417ff12`（2026-12-08）。商户认证、店铺资料、商品全链路、字典读取、员工 / 角色组、身份 / 商品审计、日期参数、audit-meta 都已就绪。
 - `must_change_password = true` 的账号登录后先进入强制改密页，不再卡在业务接口的 `1008`。
 - 账号资料页已通：昵称、头像上传/移除、主动改密；侧栏底部账号区进入。
 - 店铺资料页已通：店铺信息、状态、简介编辑、logo 上传；侧栏入口按 `shop.profile.view` 过滤。
@@ -27,7 +27,7 @@
 - 2026-12-07 真实后端 API 验收通过：申请 → 审批 → Mailpit → 设密 → 登录 → 角色 / 员工 → 商品 → 审计；
   员工 `must_change_password`、`1008`、改密后权限生效也已验证。
 - 商家端第一版功能已齐；下一刀：整体手工验收（建号 → 角色组 → 商品 → 员工 → 审计）。
-- 交易域（库存 / 订单）后端尚未开始，前端不要提前做。
+- 交易域：库存设置 / 查询已就绪；下单、订单、支付后端还没开始，前端不要提前做完整交易页。
 
 ## 1. 定位与边界
 
@@ -294,7 +294,7 @@ type Api<T> = {
 - `data` 失败为 `null`；`meta` 是 `{}` 不是 `null`
 - 时间 RFC3339 UTC；ID 是 UUID v7
 
-### 5.2 当前后端可用接口（runeshop `0066afc`，2026-12-08）
+### 5.2 当前后端可用接口（runeshop `417ff12`，2026-12-08）
 
 下面列出的就是**当前全部可用接口**；没列出的接口后端还没做。
 最近新增：
@@ -308,7 +308,7 @@ type Api<T> = {
 - 员工 / 角色详情接口
 - 商品类目 / 品牌筛选
 - 通知中心
-- 库存 / 订单
+- 下单 / 订单 / 支付（库存设置与查询已可用）
 
 后端最新进度以 `../runeshop/AGENTS.md` §0 / §7 为准；下面是 merchant 要用的路径。
 
@@ -349,6 +349,7 @@ type Api<T> = {
 |---|---|---|
 | GET | `/merchant/products?status=&archived=&forced_off_shelf=&keyword=&page=&page_size=` | 本店商品列表 + 价格区间 / SKU 数 / 封面；`keyword` 匹配商品名 / 副标题 / SKU 编码；`forced_off_shelf=true` 只看被强制下架（不含归档） |
 | GET | `/merchant/products/{id}` | 商品详情：图集 / SKU / 参数 / 类目 / 品牌，以及 `forced_off_shelf` / `forced_off_shelf_reason` / `forced_off_shelf_at` / `forced_off_shelf_by` |
+| GET | `/stock?skus=A,B,C` | 公开批量库存；`stock:null` = 无记录或 order 不可用；`degraded:true` = order 故障 |
 | POST | `/merchant/products/images` | 原始图片字节，≤5 MB；返回 `{image_key, image_url}` |
 | POST | `/merchant/products` | 创建商品：图片 + SKU + 参数一个事务；固定 `draft` |
 | PATCH | `/merchant/products/{id}` | 名称 / 副标题 / 描述 / 品牌 |
@@ -357,6 +358,7 @@ type Api<T> = {
 | POST | `/merchant/products/{id}/skus` | 新增 SKU；规格组合创建后不可变 |
 | PATCH | `/merchant/skus/{id}` | 改 SKU 编码 / 状态 |
 | PATCH | `/merchant/skus/{id}/price` | 改价；划线价 `0` = 清空 |
+| PUT | `/merchant/skus/{id}/stock` | `{stock}` 绝对值，0 合法；先经 catalog 校验 SKU 归属 |
 | DELETE | `/merchant/skus/{id}` | 至少保留一个 SKU |
 | POST | `/merchant/products/{id}/publish` | 上架（幂等，上架前重新校验） |
 | POST | `/merchant/products/{id}/off-shelf` | 下架（幂等） |
@@ -395,6 +397,7 @@ type Api<T> = {
 | GET | `/merchant/audit-meta` | 本店审计动作目录：`actions:[{code,label,scope,target_types}]` + `target_types:[{code,label}]`；`scope` = `identity` / `catalog`，前端据此切两个范围 |
 
 - 商品创建 / 编辑 / 图集 / 参数、SKU 新增 / 修改 / 删除、改价、上下架 / 归档 / 恢复已写入 `catalog_audit_logs`；商户端现在可直接查询
+- 库存设置目前**没有写审计**；库存审计等 order 域补 `inventory_logs` 后再接
 - 完整动作清单与每个动作的 `detail` 字段见 `../runeshop/docs/catalog-audit.md`
 - 时间参数优先用 `from_date` / `to_date`（`YYYY-MM-DD`）：按东八区解释，包含首尾两天；
   不要再把日期拼成 `T00:00:00Z`。`from` / `to` 仍可传带偏移的 RFC3339
@@ -628,7 +631,7 @@ import { Moon } from "nsh-icon-tabler";
 - [ ] 手工验收：邮件邀请 → 设密 → 登录 → 登出
 - [ ] 第一版跑通后 commit
 
-接后端最新接口（runeshop `0066afc`，2026-12-08）：
+接后端最新接口（runeshop `417ff12`，2026-12-08）：
 
 - [x] 壳对齐 + Toast / 统一错误文案 / 头像组件
 - [x] 强制改密页：`must_change_password = true` / 业务接口 `1008` → 只显示改密
@@ -647,7 +650,7 @@ import { Moon } from "nsh-icon-tabler";
 - [x] 审计日志（过滤 + 分页）
 - [x] 侧栏按 `permissions` 隐藏入口
 
-交易域（库存 / 订单）后端还没开始，等 runeshop §16 第 6 项之后再说。
+交易域：库存设置 / 查询已可用；下单、订单、支付等 runeshop §16 第 7–9 项。
 
 ## 11. 验收清单
 
