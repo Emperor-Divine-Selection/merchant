@@ -37,13 +37,13 @@ export function ProductSkuTable(props: {
         <Text class="flex-1 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
           规格
         </Text>
-        <Text class="w-[140px] text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+        <Text class="flex-1 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
           SKU 编码
         </Text>
-        <Text class="w-[100px] text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+        <Text class="flex-1 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
           价格
         </Text>
-        <Text class="w-[100px] text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+        <Text class="flex-1 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
           划线价
         </Text>
         <Text class="w-[70px] text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
@@ -62,13 +62,13 @@ export function ProductSkuTable(props: {
               <Text class="flex-1 truncate text-sm text-foreground">
                 {specText(sku())}
               </Text>
-              <Text class="w-[140px] truncate font-mono text-xs text-muted-foreground">
+              <Text class="flex-1 truncate font-mono text-xs text-muted-foreground">
                 {sku().sku_code || "—"}
               </Text>
-              <Text class="w-[100px] text-sm text-foreground">
+              <Text class="flex-1 text-sm text-foreground">
                 {formatPrice(sku().price_cents)}
               </Text>
-              <Text class="w-[100px] text-sm text-muted-foreground">
+              <Text class="flex-1 text-sm text-muted-foreground">
                 {sku().original_price_cents === null
                   ? "—"
                   : formatPrice(sku().original_price_cents ?? 0)}

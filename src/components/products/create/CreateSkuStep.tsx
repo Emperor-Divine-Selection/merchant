@@ -207,13 +207,13 @@ export function CreateSkuStep(props: {
               <Text class="flex-1 text-[10px] text-muted-foreground">
                 规格
               </Text>
-              <Text class="w-[120px] text-[10px] text-muted-foreground">
+              <Text class="flex-1 text-[10px] text-muted-foreground">
                 售价
               </Text>
-              <Text class="w-[120px] text-[10px] text-muted-foreground">
+              <Text class="flex-1 text-[10px] text-muted-foreground">
                 划线价
               </Text>
-              <Text class="w-[140px] text-[10px] text-muted-foreground">
+              <Text class="flex-1 text-[10px] text-muted-foreground">
                 编码
               </Text>
             </View>
@@ -226,7 +226,7 @@ export function CreateSkuStep(props: {
                     <Text class="flex-1 truncate text-sm text-foreground">
                       {combination().labels.join(" / ")}
                     </Text>
-                    <View class="w-[120px]">
+                    <View class="flex-1">
                       <Input
                         testID={`create-sku-price-${index()}`}
                         value={value.price}
@@ -241,7 +241,7 @@ export function CreateSkuStep(props: {
                         class="rounded-md border border-border bg-background px-2 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary"
                       />
                     </View>
-                    <View class="w-[120px]">
+                    <View class="flex-1">
                       <Input
                         testID={`create-sku-original-${index()}`}
                         value={value.original}
@@ -256,7 +256,7 @@ export function CreateSkuStep(props: {
                         class="rounded-md border border-border bg-background px-2 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary"
                       />
                     </View>
-                    <View class="w-[140px]">
+                    <View class="flex-1">
                       <Input
                         testID={`create-sku-code-${index()}`}
                         value={value.code}

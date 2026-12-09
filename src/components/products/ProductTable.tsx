@@ -8,11 +8,11 @@ import { StatusPill } from "../StatusPill";
 import { ProductStatusBadge } from "./ProductStatusBadge";
 
 const COLUMNS: DataTableColumn[] = [
-  { key: "name", title: "商品", width: 340, grow: 1 },
-  { key: "status", title: "状态", width: 140 },
-  { key: "price", title: "价格", width: 180 },
-  { key: "sku_count", title: "SKU", width: 70 },
-  { key: "updated_at", title: "更新时间", width: 170 },
+  { key: "name", title: "商品", width: 340, grow: 2 },
+  { key: "status", title: "状态", width: 140, grow: 1 },
+  { key: "price", title: "价格", width: 180, grow: 1 },
+  { key: "sku_count", title: "SKU", width: 70, grow: 1 },
+  { key: "updated_at", title: "更新时间", width: 170, grow: 1 },
 ];
 
 export function ProductTable(props: {
