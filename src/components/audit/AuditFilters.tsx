@@ -202,7 +202,7 @@ export function AuditFilters(props: {
   return (
     <View class="gap-3 rounded-xl border border-border bg-card p-4">
       <View class="flex-row flex-wrap items-end gap-3">
-        <View class="w-[220px]">
+        <View class="flex-1" style={{ minWidth: 220 }}>
           <FormField label="搜索">
             <Input
               testID="audit-keyword"
@@ -216,7 +216,7 @@ export function AuditFilters(props: {
           </FormField>
         </View>
 
-        <View class="w-[200px]">
+        <View class="flex-1" style={{ minWidth: 160 }}>
           <FormField label="动作">
             {() => {
               return (
@@ -246,7 +246,7 @@ export function AuditFilters(props: {
           </FormField>
         </View>
 
-        <View class="w-[160px]">
+        <View class="flex-1" style={{ minWidth: 160 }}>
           <FormField label="目标">
             {() => {
               return (
@@ -276,7 +276,7 @@ export function AuditFilters(props: {
           </FormField>
         </View>
 
-        <View class="w-[280px]">
+        <View class="flex-1" style={{ minWidth: 240 }}>
           <FormField label="日期范围" hint="含当天">
             <DatePicker
               testID="audit-date"

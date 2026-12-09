@@ -6,9 +6,9 @@ import { formatDateTime } from "../../utils/format";
 
 const COLUMNS: DataTableColumn[] = [
   { key: "created_at", title: "时间", width: 170 },
-  { key: "action", title: "动作", width: 200 },
-  { key: "actor", title: "操作者", width: 140 },
-  { key: "target", title: "目标", width: 190 },
+  { key: "action", title: "动作", width: 200, grow: 1 },
+  { key: "actor", title: "操作者", width: 140, grow: 1 },
+  { key: "target", title: "目标", width: 190, grow: 1 },
   { key: "ip", title: "IP", width: 130 },
   { key: "detail", title: "详情", width: 80 },
 ];
