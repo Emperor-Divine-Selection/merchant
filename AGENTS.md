@@ -2,7 +2,7 @@
 
 > 这份文档是 merchant 仓库的 **agent 工作说明 + 局部规格**。
 > 后端契约的唯一真相是 `../runeshop/AGENTS.md` 的 §5 / §6 / §7；设计风格与 `../operator/AGENTS.md` 保持一致。
-> 最后更新：2026-12-07
+> 最后更新：2026-12-09
 
 ## 0. 当前状态
 
@@ -193,7 +193,7 @@ import { Moon, Sun } from "nsh-icon-tabler";
 ```
 
 - 颜色跟随文字：`class="text-*"`；不要用 emoji、本地 SVG 或 React 图标库。
-- NSH 0.7.2 必须 pin `0.2.2`：0.2.3 依赖 nsh-core 0.8，会和 0.7.2 撞版本。
+- NSH 0.9.0 继续 pin `0.2.2`：0.2.3 依赖 nsh-core 0.8，会和 0.9 撞版本。
 - web test 前先 `rustup target add wasm32-unknown-unknown`。
 - 图标只用于功能性动作（返回、登出、主题切换）；不要为了装饰硬塞图标。
 
@@ -216,7 +216,7 @@ import { Moon, Sun } from "nsh-icon-tabler";
 
 | 项 | 选择 | 说明 |
 |---|---|---|
-| 运行时 / 构建 | NSH 0.7.2 | `nsh run` / `nsh build` / `nsh test` / `nsh check` |
+| 运行时 / 构建 | NSH 0.9.0 | `nsh run` / `nsh build` / `nsh test` / `nsh check` |
 | 语言 | TSX | `signal` / `resource`；不是 React |
 | 目标 | `web` | `nsh run --target web` |
 | UI | NSH 内置组件 | `View` / `Text` / `Button` / `Input` / `Dialog` 等 |
@@ -269,6 +269,7 @@ http://localhost:5174 {
 - `MERCHANT_APP_URL=http://localhost:5174`，邮件里的 `/setup?token=...` 会落到这里。
 - **全程只用 `localhost`**，不要混用 `127.0.0.1`；Caddy 的 site block 只匹配 `localhost`。
 - 检查 / 测试：`nsh check`、`nsh test --target web`。
+- 升级 NSH 用 `nsh upgrade`；`nsh update` 只更新 `nsh.lock` 里的 nshm。
 - 本地现有测试账号（不是种子数据，重建库后要重新创建）：
   - `mailtest` / `mailpass999`（店主）
   - `mailtest2` / `mailpass456`
@@ -617,7 +618,7 @@ import { Moon } from "nsh-icon-tabler";
 9. **setup token 是凭据**：不要日志、不要 Storage、不要自动登录。
 10. **Cookie 名**：merchant 是 `session_merchant`，不要误用 operator 的 `session_operator`。
 11. **nsh dev server 没有 SPA fallback**：直接访问 `/setup`、`/login` 是 404；必须靠 Caddy 的 `rewrite @public /`（query 会保留）。
-12. **nsh-icon 版本**：NSH 0.7.2 用 `nsh-icon@=0.2.2` / `nsh-icon-tabler@=0.2.2`；0.2.3 依赖 nsh-core 0.8，会撞两个 nsh-core。`nsh test --target web` 前先 `rustup target add wasm32-unknown-unknown`。
+12. **nsh-icon 版本**：NSH 0.9.0 用 `nsh-icon@=0.2.2` / `nsh-icon-tabler@=0.2.2`；0.2.3 依赖 nsh-core 0.8，会撞两个 nsh-core。`nsh test --target web` 前先 `rustup target add wasm32-unknown-unknown`。
 13. **装了带 Rust 的依赖（如 nsh-icon）要重启 `nsh run`**：热更新只重建 `App.tsx`，不会重建 web runtime，页面上图标会缺失；重启后日志应出现 `built the web runtime of ...`。
 14. **Select 自定义 trigger 不随 `value` 自动刷新**：在 `Each` 行里用「ID + 当前值」作为 `select` 行的 key，强制重建该行；`text/number` 行不要带值 key，否则每输入一个字符就会重建、失焦。
 
