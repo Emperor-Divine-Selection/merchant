@@ -10,10 +10,10 @@
 - 壳已对齐 operator：232px 侧栏、64px 顶栏、侧栏账号区、Toast、统一错误文案、头像组件。
 - 已接接口：认证、店铺、商品 / 字典、员工 / 角色组、审计。
 - UI 已按 operator 对齐：232 / 64 壳尺寸、48 行高、520 / 720 / 420 弹窗、所有模态框右上角 X。
-- 后端最新：runeshop `8d4baa1`（2026-12-08）。商户认证、店铺资料、商品全链路、字典读取、员工 / 角色组、身份 / 商品审计、日期参数、audit-meta 都已就绪。
+- 后端最新：runeshop `ff51313`（2026-12-09）。商户认证、店铺资料（含地址）、商品全链路、字典读取、员工 / 角色组、身份 / 商品审计、商户订单（列表 / 详情 / 发货）都已就绪。
 - `must_change_password = true` 的账号登录后先进入强制改密页，不再卡在业务接口的 `1008`。
 - 账号资料页已通：昵称、头像上传/移除、主动改密；侧栏底部账号区进入。
-- 店铺资料页已通：店铺信息、状态、简介编辑、logo 上传；侧栏入口按 `shop.profile.view` 过滤。
+- 店铺资料页已通：店铺信息、状态、简介编辑、logo 上传；后端已支持地址（`address`），页面待接；侧栏入口按 `shop.profile.view` 过滤。
 - 商品列表已通：状态 / 归档 / 关键词筛选、分页、价格区间、SKU 数；侧栏入口按 `product.view` 过滤。
 - 商品详情已通：图集、描述、参数、SKU、强制下架原因；支持上架 / 下架 / 归档 / 恢复。
 - 商品编辑已通：名称 / 副标题 / 描述 / 品牌，图集上传、设封面、排序、移除（整体替换）。
@@ -27,7 +27,7 @@
 - 2026-12-07 真实后端 API 验收通过：申请 → 审批 → Mailpit → 设密 → 登录 → 角色 / 员工 → 商品 → 审计；
   员工 `must_change_password`、`1008`、改密后权限生效也已验证。
 - 商家端第一版功能已齐；下一刀：整体手工验收（建号 → 角色组 → 商品 → 员工 → 审计）。
-- 交易域：库存设置 / 查询已就绪；下单、订单、支付后端还没开始，前端不要提前做完整交易页。
+- 交易域：库存设置 / 查询、商户订单列表 / 详情 / 发货已就绪；顾客侧支付 / 退款不在商户端做。订单页待接。
 
 ## 1. 定位与边界
 
@@ -303,13 +303,16 @@ type Api<T> = {
 - `GET /merchant/catalog-audit-logs`：本店商品 / SKU 审计
 - 审计名称快照 `actor_name` / `target_name`、`keyword` 搜索、`GET /merchant/audit-meta`
 - 商户审计 `from_date` / `to_date`（东八区，含首尾两天）
+- 商户订单：`GET /merchant/orders`、`GET /merchant/orders/{order_no}`、`POST /merchant/orders/{order_no}/ship`
+- 权限新增 `order.view` / `order.ship`（可授给自建角色组）
+- 店铺资料新增 `address`（`≤255` 字，可清空）
 
 暂不可用（后端尚未实现）：
 
 - 员工 / 角色详情接口
 - 商品类目 / 品牌筛选
 - 通知中心
-- 下单 / 订单 / 支付（库存设置与查询已可用）
+- 售后（退款申请 / 审核）、分账 / Stripe Connect、运营端全平台订单
 
 后端最新进度以 `../runeshop/AGENTS.md` §0 / §7 为准；下面是 merchant 要用的路径。
 
@@ -330,10 +333,22 @@ type Api<T> = {
 
 | 方法 | gateway 路径 | 说明 |
 |---|---|---|
-| GET | `/merchant/shop` | `{id, name, description, logo_url, status, created_at, updated_at}` |
-| PATCH | `/merchant/shop` | `{description}`；≤500 字；空串 = 清空 |
+| GET | `/merchant/shop` | `{id, name, description, address, logo_url, status, created_at, updated_at}` |
+| PATCH | `/merchant/shop` | `{description?, address?}`；简介 ≤500 字、地址 ≤255 字；空串 = 清空，缺省 = 不改 |
 | POST | `/merchant/shop/logo` | 原始图片字节，≤5 MB；返回 `{logo_url}` |
 | DELETE | `/merchant/shop/logo` | 无 body；幂等；成功后 `logo_url` 为空串 |
+
+**订单**
+
+| 方法 | gateway 路径 | 说明 |
+|---|---|---|
+| GET | `/merchant/orders?status=&page=&page_size=` | 本店订单列表：`data:[{id,order_no,status,total_cents,created_at,paid_at}]` + `meta`；`status` = `pending_payment` / `paid` / `shipped` / `cancelled` / `completed` |
+| GET | `/merchant/orders/{order_no}` | 本店订单详情：主体 + 收货地址快照（`receiver_*`）+ 物流（`shipping_company` / `tracking_no` / `shipped_at` / `completed_at`）+ `items[]` |
+| POST | `/merchant/orders/{order_no}/ship` | `{shipping_company, tracking_no}` → 订单详情；只允许 `paid`；物流公司 2–64 字、单号 4–64 字 |
+
+- 权限：列表 / 详情要 `order.view`，发货要 `order.ship`；店主 `*` 自动通过，已有自建角色组要重新勾选。
+- 别家订单与不存在统一 `1006`；重复发货 / 未支付发货也是 `1006`。
+- 订单状态流转：`pending_payment → paid → shipped → completed`；`cancelled` 由超时或支付失败产生。
 
 **字典（只读）**
 
@@ -385,7 +400,7 @@ type Api<T> = {
 | PATCH | `/merchant/staff/{id}` | `{role_id}`；换组立即生效 |
 | POST | `/merchant/staff/{id}/disable` / `enable` | 停用 / 启用；停用踢旧 session |
 | POST | `/merchant/staff/{id}/reset-password` | `{password}`；重置后下次登录强制改密 |
-| GET | `/merchant/permissions` | 商户端权限目录（22 条） |
+| GET | `/merchant/permissions` | 商户端权限目录（24 条） |
 | GET / POST | `/merchant/roles` | 角色组列表 / 建组 |
 | PATCH / DELETE | `/merchant/roles/{id}` | 改名 / 改权限 / 删组 |
 
@@ -510,6 +525,9 @@ me() 是商户  → AppShell
 | 员工管理 | `/merchant/staff...` | 中 |
 | 角色组 | `/merchant/roles...` + `/merchant/permissions` | 中 |
 | 审计日志 | `/merchant/audit-logs` | 低 |
+| 订单列表 / 详情 | `GET /merchant/orders...` | 高（后端已就绪） |
+| 发货 | `POST /merchant/orders/{order_no}/ship` | 高（后端已就绪） |
+| 店铺地址 | `PATCH /merchant/shop {address}` | 中（后端已就绪） |
 
 商品创建前先读字典：类目树 → 类目参数 → 品牌 / 规格组。商品图片必须先调 `POST /merchant/products/images` 拿 `image_key`，再提交商品。
 
@@ -635,7 +653,7 @@ import { Moon } from "nsh-icon-tabler";
 - [ ] 手工验收：邮件邀请 → 设密 → 登录 → 登出
 - [ ] 第一版跑通后 commit
 
-接后端最新接口（runeshop `8d4baa1`，2026-12-08）：
+接后端最新接口（runeshop `ff51313`，2026-12-09）：
 
 - [x] 壳对齐 + Toast / 统一错误文案 / 头像组件
 - [x] 强制改密页：`must_change_password = true` / 业务接口 `1008` → 只显示改密
@@ -653,8 +671,11 @@ import { Moon } from "nsh-icon-tabler";
 - [x] 角色组（列表 / 建组 / 勾权限 / 删组）
 - [x] 审计日志（过滤 + 分页）
 - [x] 侧栏按 `permissions` 隐藏入口
+- [ ] 店铺地址编辑（后端已就绪）
+- [ ] 商户订单列表 / 详情（后端已就绪）
+- [ ] 商户发货（后端已就绪）
 
-交易域：库存设置 / 查询已可用；下单、订单、支付等 runeshop §16 第 7–9 项。
+交易域：库存设置 / 查询、商户订单列表 / 详情 / 发货已就绪；售后与分账未做。
 
 ## 11. 验收清单
 
