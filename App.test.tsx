@@ -161,13 +161,16 @@ test("opens account and updates nickname", async () => {
   expect(app.shows("id:account-nickname")).toBe(true);
 });
 
-test("shows and edits shop description", async () => {
+test("shows and edits shop address and description", async () => {
   let description = "旧简介";
+  let address = "旧地址";
+  let lastPatch: Record<string, unknown> | null = null;
 
   const shop = {
     id: "0193a000-0000-7000-8000-000000000002",
     name: "测试店铺",
     description,
+    address,
     logo_url: "",
     status: "active",
     created_at: "2026-12-01T00:00:00Z",
@@ -185,16 +188,19 @@ test("shows and edits shop description", async () => {
       },
       "GET */api/merchant/shop": () => ({
         status: 200,
-        body: envelope(0, "ok", { ...shop, description }),
+        body: envelope(0, "ok", { ...shop, description, address }),
       }),
       "PATCH */api/merchant/shop": (request: StubRequest) => {
         const body = JSON.parse(request.body ?? "{}") as {
           description?: string;
+          address?: string;
         };
+        lastPatch = body;
         description = body.description ?? description;
+        address = body.address ?? address;
         return {
           status: 200,
-          body: envelope(0, "ok", { ...shop, description }),
+          body: envelope(0, "ok", { ...shop, description, address }),
         };
       },
     },
@@ -204,13 +210,21 @@ test("shows and edits shop description", async () => {
   await app.press("id:sidebar-shop");
   await app.waitFor("text:店铺资料");
   await app.waitUntil(() => app.value("id:shop-description") === "旧简介");
+  expect(app.value("id:shop-address")).toBe("旧地址");
 
+  await app.clear("id:shop-address");
+  await app.type("id:shop-address", "新地址 100 号");
   await app.clear("id:shop-description");
   await app.type("id:shop-description", "新的店铺简介");
-  await app.press("id:shop-save-description");
+  await app.press("id:shop-save-profile");
 
   await app.waitFor("text:店铺资料已更新");
+  expect(app.value("id:shop-address")).toBe("新地址 100 号");
   expect(app.value("id:shop-description")).toBe("新的店铺简介");
+  expect(lastPatch).toEqual({
+    description: "新的店铺简介",
+    address: "新地址 100 号",
+  });
 });
 
 test("lists products and filters by status", async () => {

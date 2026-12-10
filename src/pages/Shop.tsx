@@ -4,9 +4,10 @@ import { Button, Input } from "nsh/base";
 import { ApiError } from "../api/client";
 import {
   fetchMerchantShop,
-  updateMerchantShopDescription,
+  updateMerchantShop,
   uploadMerchantShopLogo,
 } from "../api/merchant-shop";
+import { FormField } from "../components/forms/FormBits";
 import { ListError } from "../components/list/ListError";
 import { ShopHero } from "../components/shop/ShopHero";
 import { auth } from "../stores/auth";
@@ -15,6 +16,7 @@ import { apiErrorMessage } from "../utils/api-error";
 
 const MAX_LOGO_BYTES = 5 * 1024 * 1024;
 const MAX_DESCRIPTION_CHARS = 500;
+const MAX_ADDRESS_CHARS = 255;
 
 function charCount(value: string): number {
   return Array.from(value).length;
@@ -23,6 +25,7 @@ function charCount(value: string): number {
 export function Shop() {
   const shop = resource(() => fetchMerchantShop());
   const description = signal("");
+  const address = signal("");
   const saving = signal(false);
   const saveError = signal<string | null>(null);
   const logoUploading = signal(false);
@@ -32,19 +35,33 @@ export function Shop() {
     const data = shop();
     if (data !== undefined) {
       description.set(data.description);
+      address.set(data.address ?? "");
     }
   });
 
   const canEdit = () => auth.hasPermission("shop.profile.edit");
   const canManageLogo = () => auth.hasPermission("shop.logo.manage");
 
+  const currentAddress = () => address().trim();
+
   const dirty = () => {
     const data = shop();
-    return data !== undefined && description() !== data.description;
+    if (data === undefined) {
+      return false;
+    }
+    return (
+      description() !== data.description ||
+      currentAddress() !== (data.address ?? "")
+    );
   };
 
-  async function saveDescription() {
+  async function saveProfile() {
     if (saving() || !dirty()) {
+      return;
+    }
+
+    const data = shop();
+    if (data === undefined) {
       return;
     }
 
@@ -52,19 +69,32 @@ export function Shop() {
       saveError.set("店铺简介最多 500 个字符");
       return;
     }
+    if (charCount(currentAddress()) > MAX_ADDRESS_CHARS) {
+      saveError.set("店铺地址最多 255 个字符");
+      return;
+    }
+
+    const patch: { description?: string; address?: string } = {};
+    if (description() !== data.description) {
+      patch.description = description();
+    }
+    if (currentAddress() !== (data.address ?? "")) {
+      patch.address = currentAddress();
+    }
 
     saving.set(true);
     saveError.set(null);
 
     try {
-      const updated = await updateMerchantShopDescription(description());
+      const updated = await updateMerchantShop(patch);
       shop.mutate(updated);
       description.set(updated.description);
+      address.set(updated.address ?? "");
       toast.success("店铺资料已更新");
     } catch (failure) {
       saveError.set(
         apiErrorMessage(failure, "保存店铺资料失败", {
-          1003: "店铺简介最多 500 个字符",
+          1003: "店铺简介最多 500 个字符，地址最多 255 个字符",
           1005: "没有权限修改店铺资料",
         }),
       );
@@ -138,7 +168,7 @@ export function Shop() {
           店铺资料
         </Text>
         <Text class="text-xs text-muted-foreground">
-          维护店铺简介与 logo；店名由平台维护
+          维护店铺地址、简介与 logo；店名由平台维护
         </Text>
       </View>
 
@@ -183,23 +213,37 @@ export function Shop() {
               <View class="gap-4 rounded-xl border border-border bg-card p-5">
                 <View class="gap-0.5">
                   <Text class="text-sm font-medium text-foreground">
-                    店铺简介
+                    地址与简介
                   </Text>
                   <Text class="text-[11px] text-muted-foreground">
-                    会展示在店铺页；最多 500 个字符，留空则不展示
+                    会展示在店铺页；留空则不展示
                   </Text>
                 </View>
 
-                <Input
-                  testID="shop-description"
-                  multiline
-                  value={description()}
-                  onChange={({ value }) => description.set(value)}
-                  readonly={!canEdit()}
-                  maxLength={MAX_DESCRIPTION_CHARS}
-                  placeholder="介绍一下你的店铺"
-                  class="min-h-[140px] rounded-lg border border-border bg-background px-3 py-2.5 text-foreground placeholder:text-muted-foreground focus:border-primary"
-                />
+                <FormField label="店铺地址" hint="最多 255 个字符">
+                  <Input
+                    testID="shop-address"
+                    value={address()}
+                    onChange={({ value }) => address.set(value)}
+                    readonly={!canEdit()}
+                    maxLength={MAX_ADDRESS_CHARS}
+                    placeholder="例如：上海市黄浦区南京东路 100 号"
+                    class="rounded-lg border border-border bg-background px-3 py-2.5 text-foreground placeholder:text-muted-foreground focus:border-primary"
+                  />
+                </FormField>
+
+                <FormField label="店铺简介" hint="最多 500 个字符">
+                  <Input
+                    testID="shop-description"
+                    multiline
+                    value={description()}
+                    onChange={({ value }) => description.set(value)}
+                    readonly={!canEdit()}
+                    maxLength={MAX_DESCRIPTION_CHARS}
+                    placeholder="介绍一下你的店铺"
+                    class="min-h-[140px] rounded-lg border border-border bg-background px-3 py-2.5 text-foreground placeholder:text-muted-foreground focus:border-primary"
+                  />
+                </FormField>
 
                 {() =>
                   saveError() === null ? null : (
@@ -211,20 +255,21 @@ export function Shop() {
 
                 <View class="flex-row items-center justify-between border-t border-border pt-4">
                   <Text class="text-[11px] text-muted-foreground">
+                    地址 {charCount(address())} / {MAX_ADDRESS_CHARS} · 简介{" "}
                     {charCount(description())} / {MAX_DESCRIPTION_CHARS}
                   </Text>
 
                   {() =>
                     canEdit() ? (
                       <Button
-                        testID="shop-save-description"
-                        onPress={saveDescription}
+                        testID="shop-save-profile"
+                        onPress={saveProfile}
                         disabled={!dirty() || saving()}
                         busy={saving()}
                         class="rounded-md bg-primary px-4 py-2 hover:bg-primary/90 active:bg-primary/90 disabled:opacity-40"
                       >
                         <Text class="text-xs font-semibold text-primary-foreground">
-                          {saving() ? "保存中…" : "保存简介"}
+                          {saving() ? "保存中…" : "保存资料"}
                         </Text>
                       </Button>
                     ) : (

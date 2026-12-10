@@ -14,15 +14,16 @@ export async function fetchMerchantShop(): Promise<MerchantShop> {
   return envelope.data;
 }
 
-/** 改简介：空串表示清空，后端会 trim。 */
-export async function updateMerchantShopDescription(
-  description: string,
-): Promise<MerchantShop> {
+/** 只改传了的字段：空串表示清空，缺省表示不改，后端会 trim。 */
+export async function updateMerchantShop(patch: {
+  description?: string;
+  address?: string;
+}): Promise<MerchantShop> {
   const envelope = await request<MerchantShop>(
     `${API_PREFIX}/merchant/shop`,
     {
       method: "PATCH",
-      body: { description },
+      body: patch,
     },
   );
 

@@ -29,6 +29,7 @@ export interface MerchantShop {
   id: string;
   name: string;
   description: string;
+  address: string;
   logo_url: string;
   status: "active" | "frozen" | "unspecified";
   created_at: string;

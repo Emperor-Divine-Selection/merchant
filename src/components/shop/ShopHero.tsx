@@ -29,7 +29,7 @@ export function ShopHero(props: {
   const meta = statusMeta(props.shop.status);
 
   return (
-    <View class="flex-row items-center justify-between rounded-xl border border-border bg-card px-6 py-5">
+    <View class="flex-row flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card px-6 py-5">
       <View class="flex-row items-center gap-4">
         <EntityAvatar
           name={props.shop.name}
@@ -54,7 +54,7 @@ export function ShopHero(props: {
 
       {() =>
         props.canManageLogo() ? (
-          <View class="items-end gap-1.5">
+          <View class="items-end gap-1.5" style={{ marginLeft: "auto" }}>
             <Button
               testID="shop-upload-logo"
               onPress={props.onUpload}
