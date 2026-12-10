@@ -270,6 +270,8 @@ http://localhost:5174 {
 - **全程只用 `localhost`**，不要混用 `127.0.0.1`；Caddy 的 site block 只匹配 `localhost`。
 - 检查 / 测试：`nsh check`、`nsh test --target web`。
 - 升级 NSH 用 `nsh upgrade`；`nsh update` 只更新 `nsh.lock` 里的 nshm。
+- **NSH 0.9.0（2026-12-09）**：已升级并验证，`nsh check` 通过，25 个测试全过。0.9 可用容器查询（`@container`、`@[700px]:`）、任意值里的 `calc()` / `var()`、`nsh test` 覆盖率、`app.clock` 等。
+- **0.9.0 web 测试已知问题**：`nsh test --target web` 可能在 `nsh-testing` 的 wasm32 编译处报 `Screen::chain` 错误；上游修复是 `24aaed6`，本机已按该修复给 cargo 缓存打补丁。等 0.9.1 / nightly 后可去掉。
 - 本地现有测试账号（不是种子数据，重建库后要重新创建）：
   - `mailtest` / `mailpass999`（店主）
   - `mailtest2` / `mailpass456`
